@@ -39,6 +39,10 @@ pub struct ExtensionInfo {
 pub struct ProjectCreatedResult {
     pub project_dir: String,
     pub main_file: String,
+    pub mod_id: String,
+    pub mod_name: String,
+    pub mod_version: String,
+    pub template_id: String,
 }
 
 fn resolve_extensions_root(app: &AppHandle) -> Result<PathBuf, String> {
@@ -168,12 +172,21 @@ fn render_placeholders(
     mod_name: &str,
     package_name: &str,
     main_class: &str,
+    mod_version: &str,
 ) -> String {
     input
         .replace("{{mod_id}}", mod_id)
         .replace("{{mod_name}}", mod_name)
         .replace("{{package_name}}", package_name)
         .replace("{{main_class}}", main_class)
+        .replace("{{mod_version}}", mod_version)
+}
+
+fn is_binary_asset(path: &Path) -> bool {
+    matches!(
+        path.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(),
+        Some("png" | "jpg" | "jpeg" | "gif" | "webp" | "ico" | "jar" | "zip" | "class")
+    )
 }
 
 fn copy_template_dir(
@@ -184,6 +197,7 @@ fn copy_template_dir(
     mod_name: &str,
     package_name: &str,
     main_class: &str,
+    mod_version: &str,
     main_file_out: &mut Option<String>,
 ) -> Result<(), String> {
     let entries = fs::read_dir(src_dir)
@@ -204,6 +218,7 @@ fn copy_template_dir(
                 mod_name,
                 package_name,
                 main_class,
+                mod_version,
                 main_file_out,
             )?;
             continue;
@@ -228,15 +243,61 @@ fn copy_template_dir(
                 .map_err(|e| format!("Failed to create directory {:?}: {}", parent, e))?;
         }
 
-        let raw = fs::read_to_string(&src_path)
-            .map_err(|e| format!("Failed to read template file {:?}: {}", src_path, e))?;
-        let rendered = render_placeholders(&raw, mod_id, mod_name, package_name, main_class);
-        fs::write(&dst_path, rendered)
-            .map_err(|e| format!("Failed to write file {:?}: {}", dst_path, e))?;
+        if is_binary_asset(&src_path) {
+            fs::copy(&src_path, &dst_path)
+                .map_err(|e| format!("Failed to copy binary file {:?}: {}", dst_path, e))?;
+        } else {
+            match fs::read_to_string(&src_path) {
+                Ok(raw) => {
+                    let rendered = render_placeholders(
+                        &raw,
+                        mod_id,
+                        mod_name,
+                        package_name,
+                        main_class,
+                        mod_version,
+                    );
+                    fs::write(&dst_path, rendered)
+                        .map_err(|e| format!("Failed to write file {:?}: {}", dst_path, e))?;
+                }
+                Err(_) => {
+                    fs::copy(&src_path, &dst_path)
+                        .map_err(|e| format!("Failed to copy file {:?}: {}", dst_path, e))?;
+                }
+            }
+        }
     }
 
     Ok(())
 }
+
+#[tauri::command]
+pub fn get_default_projects_dir(app: AppHandle) -> Result<String, String> {
+    let home = app
+        .path()
+        .home_dir()
+        .map_err(|e| format!("Failed to resolve user home directory: {}", e))?;
+    Ok(home.join("NoirCraftProjects").to_string_lossy().to_string())
+}
+
+const DEFAULT_MOD_GITIGNORE: &str = r#"# Gradle
+.gradle/
+build/
+run/
+out/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS
+.DS_Store
+Thumbs.db
+"#;
 
 #[tauri::command]
 pub fn create_mod_project(
@@ -246,50 +307,97 @@ pub fn create_mod_project(
     mod_id: String,
     mod_name: String,
     package_name: String,
+    mod_version: Option<String>,
+    template_id: Option<String>,
+    init_git: Option<bool>,
 ) -> Result<ProjectCreatedResult, String> {
-    let target_trimmed = target_dir.trim();
-    if target_trimmed.is_empty() {
-        return Err("Target directory cannot be empty".to_string());
-    }
     let mod_name_trimmed = mod_name.trim();
     if mod_name_trimmed.is_empty() {
         return Err("Mod name cannot be empty".to_string());
     }
-    validate_mod_id(mod_id.trim())?;
-    validate_package_name(package_name.trim())?;
+    let mod_id_clean = mod_id.trim();
+    validate_mod_id(mod_id_clean)?;
+    let package_clean = package_name.trim();
+    validate_package_name(package_clean)?;
+
+    let version_clean = mod_version
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .unwrap_or("1.0.0")
+        .to_string();
+
+    let template_clean = template_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .unwrap_or("blank")
+        .to_string();
+
+    let dst_root = {
+        let trimmed = target_dir.trim();
+        if trimmed.is_empty() {
+            let home = app
+                .path()
+                .home_dir()
+                .map_err(|e| format!("Failed to resolve user home directory: {}", e))?;
+            home.join("NoirCraftProjects").join(mod_id_clean)
+        } else {
+            PathBuf::from(trimmed)
+        }
+    };
 
     let ext_root = resolve_extensions_root(&app)?.join(&extension_id);
     if !ext_root.is_dir() {
         return Err(format!("Unknown target extension: {}", extension_id));
     }
 
-    let template_dir = ext_root.join("templates/project");
-    if !template_dir.is_dir() {
+    let base_template_dir = ext_root.join("templates/project");
+    if !base_template_dir.is_dir() {
         return Err(format!(
             "Extension '{}' is missing templates/project",
             extension_id
         ));
     }
 
-    let dst_root = PathBuf::from(target_trimmed);
     fs::create_dir_all(&dst_root)
         .map_err(|e| format!("Failed to create project directory {:?}: {}", dst_root, e))?;
 
-    let mod_id_clean = mod_id.trim();
-    let package_clean = package_name.trim();
     let main_class = to_pascal_class_name(mod_name_trimmed, mod_id_clean);
     let mut main_file: Option<String> = None;
 
     copy_template_dir(
-        &template_dir,
-        &template_dir,
+        &base_template_dir,
+        &base_template_dir,
         &dst_root,
         mod_id_clean,
         mod_name_trimmed,
         package_clean,
         &main_class,
+        &version_clean,
         &mut main_file,
     )?;
+
+    if template_clean != "blank" {
+        let overlay_dir = ext_root.join("templates").join(&template_clean);
+        if !overlay_dir.is_dir() {
+            return Err(format!(
+                "Unknown template '{}' for extension '{}'",
+                template_clean, extension_id
+            ));
+        }
+        copy_template_dir(
+            &overlay_dir,
+            &overlay_dir,
+            &dst_root,
+            mod_id_clean,
+            mod_name_trimmed,
+            package_clean,
+            &main_class,
+            &version_clean,
+            &mut main_file,
+        )?;
+    }
 
     // Ensure standard mod directories declared in paths.json exist.
     let paths_file = ext_root.join("paths.json");
@@ -310,6 +418,23 @@ pub fn create_mod_project(
         }
     }
 
+    if init_git.unwrap_or(false) {
+        let gitignore_path = dst_root.join(".gitignore");
+        if !gitignore_path.exists() {
+            fs::write(&gitignore_path, DEFAULT_MOD_GITIGNORE)
+                .map_err(|e| format!("Failed to write .gitignore: {}", e))?;
+        }
+        let status = std::process::Command::new("git")
+            .arg("init")
+            .current_dir(&dst_root)
+            .output()
+            .map_err(|e| format!("Failed to run git init: {}", e))?;
+        if !status.status.success() {
+            let stderr = String::from_utf8_lossy(&status.stderr);
+            return Err(format!("git init failed: {}", stderr.trim()));
+        }
+    }
+
     let resolved_main = main_file.unwrap_or_else(|| {
         dst_root
             .join("build.gradle")
@@ -320,5 +445,9 @@ pub fn create_mod_project(
     Ok(ProjectCreatedResult {
         project_dir: dst_root.to_string_lossy().to_string(),
         main_file: resolved_main,
+        mod_id: mod_id_clean.to_string(),
+        mod_name: mod_name_trimmed.to_string(),
+        mod_version: version_clean,
+        template_id: template_clean,
     })
 }

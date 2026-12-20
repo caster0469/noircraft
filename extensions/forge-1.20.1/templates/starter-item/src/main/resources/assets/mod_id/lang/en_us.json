@@ -1,0 +1,4 @@
+{
+  "itemGroup.{{mod_id}}": "{{mod_name}}",
+  "item.{{mod_id}}.starter_item": "Starter Item"
+}

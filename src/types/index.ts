@@ -1,5 +1,7 @@
 export type EditorMode = 'gui' | 'code';
 export type ThemeMode = 'dark' | 'light';
+export type TemplateId = 'blank' | 'starter-item';
+export type NewProjectTab = 'beginner' | 'pro';
 
 export interface ExtensionTask {
   id: string;
@@ -26,9 +28,20 @@ export interface ExtensionInfo {
   paths?: ExtensionPaths | null;
 }
 
+export interface ProjectMeta {
+  modId: string;
+  modName: string;
+  modVersion: string;
+  templateId: TemplateId;
+}
+
 export interface ProjectCreatedResult {
   projectDir: string;
   mainFile: string;
+  modId: string;
+  modName: string;
+  modVersion: string;
+  templateId: string;
 }
 
 export interface JdkInfo {

@@ -1,17 +1,21 @@
 import type { KeyboardEvent } from 'react';
 import type { Translations } from '../i18n';
-import type { EditorMode, ExtensionInfo } from '../types';
+import type { EditorMode, ExtensionInfo, ProjectMeta } from '../types';
+import { GuiDashboard } from './GuiDashboard';
 
 interface CodeEditorProps {
   t: Translations;
   mode: EditorMode;
   projectDir: string | null;
+  projectMeta: ProjectMeta | null;
   activeExtension: ExtensionInfo | null;
   filePath: string | null;
   content: string;
   isDirty: boolean;
+  isRunning: boolean;
   onChange: (value: string) => void;
   onSave: () => void;
+  onRunClient: () => void;
   onSwitchToCode: () => void;
   onOpenNewProject: () => void;
 }
@@ -20,12 +24,15 @@ export function CodeEditor({
   t,
   mode,
   projectDir,
+  projectMeta,
   activeExtension,
   filePath,
   content,
   isDirty,
+  isRunning,
   onChange,
   onSave,
+  onRunClient,
   onSwitchToCode,
   onOpenNewProject,
 }: CodeEditorProps) {
@@ -68,64 +75,15 @@ export function CodeEditor({
 
   if (mode === 'gui') {
     return (
-      <main className="editor-area">
-        <div className="gui-panel">
-          <div className="gui-card">
-            <h3>{t.guiOverviewTitle}</h3>
-            <p style={{ margin: '0 0 12px 0', color: 'var(--text-secondary)' }}>
-              {t.guiOverviewDesc}
-            </p>
-            <div className="gui-meta-grid">
-              <div className="gui-meta-item">
-                <div className="gui-meta-label">{t.guiTargetLabel}</div>
-                <div className="gui-meta-value">
-                  {activeExtension
-                    ? `${activeExtension.name} (${activeExtension.loader} ${activeExtension.loaderVersion})`
-                    : 'Forge 1.20.1'}
-                </div>
-              </div>
-              <div className="gui-meta-item">
-                <div className="gui-meta-label">{t.guiModDirLabel}</div>
-                <div className="gui-meta-value">{projectDir}</div>
-              </div>
-            </div>
-          </div>
-
-          {activeExtension?.paths && (
-            <div className="gui-card">
-              <h3>{t.guiPathsTitle}</h3>
-              <div className="gui-meta-grid">
-                <div className="gui-meta-item">
-                  <div className="gui-meta-label">mods.toml</div>
-                  <div className="gui-meta-value">{activeExtension.paths.modsToml}</div>
-                </div>
-                <div className="gui-meta-item">
-                  <div className="gui-meta-label">recipes</div>
-                  <div className="gui-meta-value">{activeExtension.paths.recipesDir}</div>
-                </div>
-                <div className="gui-meta-item">
-                  <div className="gui-meta-label">models</div>
-                  <div className="gui-meta-value">{activeExtension.paths.modelsDir}</div>
-                </div>
-                <div className="gui-meta-item">
-                  <div className="gui-meta-label">lang</div>
-                  <div className="gui-meta-value">{activeExtension.paths.langDir}</div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div>
-            <button
-              type="button"
-              className="btn btn-accent"
-              onClick={onSwitchToCode}
-            >
-              {t.openInCode}
-            </button>
-          </div>
-        </div>
-      </main>
+      <GuiDashboard
+        t={t}
+        projectDir={projectDir}
+        projectMeta={projectMeta}
+        activeExtension={activeExtension}
+        isRunning={isRunning}
+        onRunClient={onRunClient}
+        onSwitchToCode={onSwitchToCode}
+      />
     );
   }
 
