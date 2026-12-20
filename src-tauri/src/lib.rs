@@ -13,6 +13,7 @@ pub fn run() {
             extensions::get_default_projects_dir,
             extensions::create_mod_project,
             jdk::detect_jdk,
+            jdk::install_jdk,
             gradle::run_gradle_task,
             gradle::stop_gradle_task,
             fs_ops::read_dir_tree,

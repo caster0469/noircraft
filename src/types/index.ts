@@ -50,6 +50,14 @@ export interface JdkInfo {
   path: string | null;
 }
 
+export interface JdkInstallProgressEvent {
+  stage: 'downloading' | 'extracting' | 'done' | 'error';
+  downloaded: number;
+  total: number | null;
+  percent: number | null;
+  message: string;
+}
+
 export type RunStatus = 'idle' | 'preparing' | 'running' | 'error';
 
 export interface GradleLogEvent {

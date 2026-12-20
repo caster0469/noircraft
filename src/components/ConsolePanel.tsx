@@ -1,12 +1,22 @@
 import { useEffect, useRef } from 'react';
 import type { Translations } from '../i18n';
-import type { GradleLogEvent, JdkInfo, RunStatus } from '../types';
+import type {
+  GradleLogEvent,
+  JdkInfo,
+  JdkInstallProgressEvent,
+  RunStatus,
+} from '../types';
 
 interface ConsolePanelProps {
   t: Translations;
   jdkInfo: JdkInfo | null;
   jdkChecking: boolean;
+  jdkInstalling: boolean;
+  jdkInstallProgress: JdkInstallProgressEvent | null;
+  missingJdkPrompt: boolean;
+  onDismissMissingJdkPrompt: () => void;
   onRecheckJdk: () => void;
+  onInstallJdk: () => void;
   runStatus: RunStatus;
   isRunning: boolean;
   onStopClient: () => void;
@@ -18,7 +28,12 @@ export function ConsolePanel({
   t,
   jdkInfo,
   jdkChecking,
+  jdkInstalling,
+  jdkInstallProgress,
+  missingJdkPrompt,
+  onDismissMissingJdkPrompt,
   onRecheckJdk,
+  onInstallJdk,
   runStatus,
   isRunning,
   onStopClient,
@@ -43,6 +58,14 @@ export function ConsolePanel({
       ? `${t.jdkReady} (${jdkInfo.version ?? '17'})`
       : t.jdkMissing;
 
+  const installProgressLabel = jdkInstallProgress
+    ? jdkInstallProgress.stage === 'extracting'
+      ? t.jdkInstallingExtracting
+      : jdkInstallProgress.percent !== null
+        ? `${t.jdkInstallingDownloading} (${jdkInstallProgress.percent}%)`
+        : t.jdkInstallingDownloading
+    : t.jdkInstallingDownloading;
+
   const runStatusLabel =
     runStatus === 'preparing'
       ? t.statusPreparing
@@ -51,6 +74,8 @@ export function ConsolePanel({
         : runStatus === 'error'
           ? t.statusError
           : null;
+
+  const showInstallControls = !jdkChecking && !jdkInfo?.found;
 
   return (
     <section className="console-panel">
@@ -64,11 +89,35 @@ export function ConsolePanel({
             <span className="status-dot" />
             <span>{badgeLabel}</span>
           </span>
+          {showInstallControls &&
+            (jdkInstalling ? (
+              <span className="jdk-install-progress">
+                <span>{installProgressLabel}</span>
+                {jdkInstallProgress?.stage === 'downloading' &&
+                  jdkInstallProgress.percent !== null && (
+                    <span className="jdk-progress-track">
+                      <span
+                        className="jdk-progress-fill"
+                        style={{ width: `${jdkInstallProgress.percent}%` }}
+                      />
+                    </span>
+                  )}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-accent btn-compact"
+                onClick={onInstallJdk}
+                style={{ textTransform: 'none', letterSpacing: 0 }}
+              >
+                {t.installJdk}
+              </button>
+            ))}
           <button
             type="button"
             className="btn-ghost"
             onClick={onRecheckJdk}
-            disabled={jdkChecking}
+            disabled={jdkChecking || jdkInstalling}
             style={{ textTransform: 'none', letterSpacing: 0 }}
           >
             {t.recheckJdk}
@@ -101,6 +150,35 @@ export function ConsolePanel({
           </button>
         </div>
       </div>
+
+      {missingJdkPrompt && !jdkInfo?.found && (
+        <div className="missing-jdk-banner" role="alert">
+          <span className="missing-jdk-text">{t.jdkInstallMissingPrompt}</span>
+          <div className="missing-jdk-actions">
+            {jdkInstalling ? (
+              <span className="jdk-install-progress">
+                <span>{installProgressLabel}</span>
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-accent btn-compact"
+                onClick={onInstallJdk}
+              >
+                {t.installJdk}
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={onDismissMissingJdkPrompt}
+            >
+              {t.dismiss}
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="console-body">
         {logs.map((entry, idx) => (
           <div key={idx} className={`console-line ${entry.stream}`}>
