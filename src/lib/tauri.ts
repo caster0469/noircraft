@@ -45,6 +45,10 @@ export function runGradleTask(params: {
   return invoke<GradleTaskResult>('run_gradle_task', params);
 }
 
+export function stopGradleTask(): Promise<boolean> {
+  return invoke<boolean>('stop_gradle_task');
+}
+
 export function readDirTree(rootDir: string): Promise<FileTreeNode> {
   return invoke<FileTreeNode>('read_dir_tree', { rootDir });
 }

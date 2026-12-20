@@ -161,6 +161,18 @@ button {
   border-color: var(--accent-hover);
 }
 
+.btn-danger {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.24);
+  border-color: var(--danger);
+}
+
 .btn-ghost {
   background: transparent;
   border-color: transparent;
@@ -429,6 +441,50 @@ button {
 
 .jdk-badge.missing .status-dot {
   background: var(--warning);
+}
+
+.run-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+.run-status-badge.preparing {
+  border-color: rgba(245, 158, 11, 0.4);
+  color: var(--warning);
+}
+
+.run-status-badge.preparing .status-dot {
+  background: var(--warning);
+}
+
+.run-status-badge.running {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.run-status-badge.running .status-dot {
+  background: var(--accent);
+}
+
+.run-status-badge.error {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--danger);
+}
+
+.run-status-badge.error .status-dot {
+  background: var(--danger);
 }
 
 .console-body {

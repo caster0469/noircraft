@@ -16,6 +16,7 @@ interface CodeEditorProps {
   onChange: (value: string) => void;
   onSave: () => void;
   onRunClient: () => void;
+  onStopClient: () => void;
   onSwitchToCode: () => void;
   onOpenNewProject: () => void;
 }
@@ -33,6 +34,7 @@ export function CodeEditor({
   onChange,
   onSave,
   onRunClient,
+  onStopClient,
   onSwitchToCode,
   onOpenNewProject,
 }: CodeEditorProps) {
@@ -82,6 +84,7 @@ export function CodeEditor({
         activeExtension={activeExtension}
         isRunning={isRunning}
         onRunClient={onRunClient}
+        onStopClient={onStopClient}
         onSwitchToCode={onSwitchToCode}
       />
     );

@@ -8,6 +8,12 @@ export interface Translations {
   modeCode: string;
   runClient: string;
   running: string;
+  stopRun: string;
+  statusPreparing: string;
+  statusRunning: string;
+  statusError: string;
+  jdkMissingGuidance: string;
+  gradleStopped: string;
   buildMod: string;
   filesTitle: string;
   refresh: string;
@@ -79,6 +85,13 @@ const ja: Translations = {
   modeCode: 'Code',
   runClient: 'Run Client',
   running: '実行中...',
+  stopRun: '停止',
+  statusPreparing: '準備中...',
+  statusRunning: '起動中...',
+  statusError: 'エラー',
+  jdkMissingGuidance:
+    'JDK 17 が検出されていません。Forge 1.20.1 を起動するには JDK 17 をインストールしてから、コンソールの「再検出」を押してください。',
+  gradleStopped: '実行を停止しました。',
   buildMod: 'Build',
   filesTitle: 'ファイル',
   refresh: '更新',
@@ -150,6 +163,13 @@ const en: Translations = {
   modeCode: 'Code',
   runClient: 'Run Client',
   running: 'Running...',
+  stopRun: 'Stop',
+  statusPreparing: 'Preparing...',
+  statusRunning: 'Launching...',
+  statusError: 'Error',
+  jdkMissingGuidance:
+    'JDK 17 was not detected. Please install JDK 17 to run Forge 1.20.1, then click "Recheck" in the Console.',
+  gradleStopped: 'Execution stopped.',
   buildMod: 'Build',
   filesTitle: 'Files',
   refresh: 'Refresh',
