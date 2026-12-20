@@ -1,0 +1,61 @@
+export type EditorMode = 'gui' | 'code';
+export type ThemeMode = 'dark' | 'light';
+
+export interface ExtensionTask {
+  id: string;
+  label: string;
+  gradleTask: string;
+}
+
+export interface ExtensionPaths {
+  modsToml: string;
+  recipesDir: string;
+  modelsDir: string;
+  langDir: string;
+  javaDir: string;
+}
+
+export interface ExtensionInfo {
+  id: string;
+  name: string;
+  loader: string;
+  mcVersion: string;
+  loaderVersion: string;
+  javaVersion: number;
+  tasks: ExtensionTask[];
+  paths?: ExtensionPaths | null;
+}
+
+export interface ProjectCreatedResult {
+  projectDir: string;
+  mainFile: string;
+}
+
+export interface JdkInfo {
+  found: boolean;
+  version: string | null;
+  path: string | null;
+}
+
+export interface GradleLogEvent {
+  stream: 'stdout' | 'stderr' | 'system';
+  line: string;
+}
+
+export interface GradleExitEvent {
+  task: string;
+  code: number | null;
+  success: boolean;
+}
+
+export interface GradleTaskResult {
+  code: number | null;
+  success: boolean;
+}
+
+export interface FileTreeNode {
+  name: string;
+  path: string;
+  isDir: boolean;
+  children: FileTreeNode[];
+}
