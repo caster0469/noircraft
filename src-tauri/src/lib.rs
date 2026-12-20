@@ -9,6 +9,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             extensions::list_target_extensions,
+            extensions::get_default_projects_dir,
             extensions::create_mod_project,
             jdk::detect_jdk,
             gradle::run_gradle_task,

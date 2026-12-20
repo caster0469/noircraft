@@ -9,10 +9,15 @@ import type {
   GradleTaskResult,
   JdkInfo,
   ProjectCreatedResult,
+  TemplateId,
 } from '../types';
 
 export function listTargetExtensions(): Promise<ExtensionInfo[]> {
   return invoke<ExtensionInfo[]>('list_target_extensions');
+}
+
+export function getDefaultProjectsDir(): Promise<string> {
+  return invoke<string>('get_default_projects_dir');
 }
 
 export function createModProject(params: {
@@ -21,6 +26,9 @@ export function createModProject(params: {
   modId: string;
   modName: string;
   packageName: string;
+  modVersion?: string;
+  templateId?: TemplateId;
+  initGit?: boolean;
 }): Promise<ProjectCreatedResult> {
   return invoke<ProjectCreatedResult>('create_mod_project', params);
 }

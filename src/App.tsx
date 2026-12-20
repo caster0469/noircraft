@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CodeEditor } from './components/CodeEditor';
 import { ConsolePanel } from './components/ConsolePanel';
 import { FileTree } from './components/FileTree';
-import { NewProjectModal } from './components/NewProjectModal';
+import {
+  NewProjectModal,
+  type CreateProjectRequest,
+} from './components/NewProjectModal';
 import { TopBar } from './components/TopBar';
 import { translations, type Locale } from './i18n';
 import {
@@ -22,17 +25,19 @@ import type {
   FileTreeNode,
   GradleLogEvent,
   JdkInfo,
+  ProjectMeta,
   ThemeMode,
 } from './types';
 
 export function App() {
   const [locale, setLocale] = useState<Locale>('ja');
   const [theme, setTheme] = useState<ThemeMode>('dark');
-  const [mode, setMode] = useState<EditorMode>('code');
+  const [mode, setMode] = useState<EditorMode>('gui');
 
   const [extensions, setExtensions] = useState<ExtensionInfo[]>([]);
   const [activeExtId, setActiveExtId] = useState<string>('forge-1.20.1');
   const [projectDir, setProjectDir] = useState<string | null>(null);
+  const [projectMeta, setProjectMeta] = useState<ProjectMeta | null>(null);
   const [fileTree, setFileTree] = useState<FileTreeNode | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -160,27 +165,46 @@ export function App() {
   }, [selectedFile, isDirty, editorContent]);
 
   const handleCreateProject = useCallback(
-    async (params: {
-      targetDir: string;
-      extensionId: string;
-      modId: string;
-      modName: string;
-      packageName: string;
-    }) => {
-      const created = await createModProject(params);
+    async (params: CreateProjectRequest) => {
+      const created = await createModProject({
+        targetDir: params.targetDir,
+        extensionId: params.extensionId,
+        modId: params.modId,
+        modName: params.modName,
+        packageName: params.packageName,
+        modVersion: params.modVersion,
+        templateId: params.templateId,
+        initGit: params.initGit,
+      });
       setActiveExtId(params.extensionId);
       setProjectDir(created.projectDir);
+      setProjectMeta({
+        modId: created.modId,
+        modName: created.modName,
+        modVersion: created.modVersion,
+        templateId: params.templateId,
+      });
       await refreshTree(created.projectDir);
-      await handleSelectFile(created.mainFile);
+      try {
+        const content = await readFile(created.mainFile);
+        setSelectedFile(created.mainFile);
+        setSavedContent(content);
+        setEditorContent(content);
+      } catch {
+        setSelectedFile(null);
+        setSavedContent('');
+        setEditorContent('');
+      }
+      setMode(params.openInCode ? 'code' : 'gui');
       setLogs((prev) => [
         ...prev,
         {
           stream: 'system',
-          line: `Created project '${params.modName}' (${params.modId}) at ${created.projectDir}`,
+          line: `Created project '${created.modName}' (${created.modId}) at ${created.projectDir}`,
         },
       ]);
     },
-    [refreshTree, handleSelectFile],
+    [refreshTree],
   );
 
   const handleRunClient = useCallback(async () => {
@@ -233,13 +257,18 @@ export function App() {
           t={t}
           mode={mode}
           projectDir={projectDir}
+          projectMeta={projectMeta}
           activeExtension={activeExtension}
           filePath={selectedFile}
           content={editorContent}
           isDirty={isDirty}
+          isRunning={isRunning}
           onChange={setEditorContent}
           onSave={() => {
             void handleSaveFile();
+          }}
+          onRunClient={() => {
+            void handleRunClient();
           }}
           onSwitchToCode={() => setMode('code')}
           onOpenNewProject={() => setModalOpen(true)}
