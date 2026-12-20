@@ -8,6 +8,7 @@ interface TopBarProps {
   onModeChange: (mode: EditorMode) => void;
   onOpenNewProject: () => void;
   onRunClient: () => void;
+  onStopClient: () => void;
   isRunning: boolean;
   locale: Locale;
   onToggleLocale: () => void;
@@ -22,6 +23,7 @@ export function TopBar({
   onModeChange,
   onOpenNewProject,
   onRunClient,
+  onStopClient,
   isRunning,
   locale,
   onToggleLocale,
@@ -87,6 +89,15 @@ export function TopBar({
         >
           {theme === 'dark' ? t.themeDark : t.themeLight}
         </button>
+        {isRunning && (
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={onStopClient}
+          >
+            {t.stopRun}
+          </button>
+        )}
         <button
           type="button"
           className="btn btn-accent"

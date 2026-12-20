@@ -1,12 +1,15 @@
 import { useEffect, useRef } from 'react';
 import type { Translations } from '../i18n';
-import type { GradleLogEvent, JdkInfo } from '../types';
+import type { GradleLogEvent, JdkInfo, RunStatus } from '../types';
 
 interface ConsolePanelProps {
   t: Translations;
   jdkInfo: JdkInfo | null;
   jdkChecking: boolean;
   onRecheckJdk: () => void;
+  runStatus: RunStatus;
+  isRunning: boolean;
+  onStopClient: () => void;
   logs: GradleLogEvent[];
   onClearLogs: () => void;
 }
@@ -16,6 +19,9 @@ export function ConsolePanel({
   jdkInfo,
   jdkChecking,
   onRecheckJdk,
+  runStatus,
+  isRunning,
+  onStopClient,
   logs,
   onClearLogs,
 }: ConsolePanelProps) {
@@ -36,6 +42,15 @@ export function ConsolePanel({
     : jdkInfo?.found
       ? `${t.jdkReady} (${jdkInfo.version ?? '17'})`
       : t.jdkMissing;
+
+  const runStatusLabel =
+    runStatus === 'preparing'
+      ? t.statusPreparing
+      : runStatus === 'running'
+        ? t.statusRunning
+        : runStatus === 'error'
+          ? t.statusError
+          : null;
 
   return (
     <section className="console-panel">
@@ -58,8 +73,24 @@ export function ConsolePanel({
           >
             {t.recheckJdk}
           </button>
+          {runStatusLabel && (
+            <span className={`run-status-badge ${runStatus}`}>
+              <span className="status-dot" />
+              <span>{runStatusLabel}</span>
+            </span>
+          )}
         </div>
         <div className="console-header-right">
+          {isRunning && (
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={onStopClient}
+              style={{ textTransform: 'none', letterSpacing: 0 }}
+            >
+              {t.stopRun}
+            </button>
+          )}
           <button
             type="button"
             className="btn-ghost"

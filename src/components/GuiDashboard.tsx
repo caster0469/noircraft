@@ -8,6 +8,7 @@ interface GuiDashboardProps {
   activeExtension: ExtensionInfo | null;
   isRunning: boolean;
   onRunClient: () => void;
+  onStopClient: () => void;
   onSwitchToCode: () => void;
 }
 
@@ -18,6 +19,7 @@ export function GuiDashboard({
   activeExtension,
   isRunning,
   onRunClient,
+  onStopClient,
   onSwitchToCode,
 }: GuiDashboardProps) {
   const targetLabel = activeExtension
@@ -57,6 +59,15 @@ export function GuiDashboard({
               <p className="gui-dashboard-desc">{t.guiDashboardDesc}</p>
             </div>
             <div className="gui-dashboard-actions">
+              {isRunning && (
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={onStopClient}
+                >
+                  {t.stopRun}
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn-accent"

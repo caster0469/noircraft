@@ -50,6 +50,8 @@ export interface JdkInfo {
   path: string | null;
 }
 
+export type RunStatus = 'idle' | 'preparing' | 'running' | 'error';
+
 export interface GradleLogEvent {
   stream: 'stdout' | 'stderr' | 'system';
   line: string;
@@ -59,11 +61,13 @@ export interface GradleExitEvent {
   task: string;
   code: number | null;
   success: boolean;
+  cancelled: boolean;
 }
 
 export interface GradleTaskResult {
   code: number | null;
   success: boolean;
+  cancelled: boolean;
 }
 
 export interface FileTreeNode {

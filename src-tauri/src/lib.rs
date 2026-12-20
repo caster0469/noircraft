@@ -7,12 +7,14 @@ mod jdk;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(gradle::GradleState::default())
         .invoke_handler(tauri::generate_handler![
             extensions::list_target_extensions,
             extensions::get_default_projects_dir,
             extensions::create_mod_project,
             jdk::detect_jdk,
             gradle::run_gradle_task,
+            gradle::stop_gradle_task,
             fs_ops::read_dir_tree,
             fs_ops::read_file,
             fs_ops::write_file,

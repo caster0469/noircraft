@@ -17,6 +17,7 @@ import {
   readDirTree,
   readFile,
   runGradleTask,
+  stopGradleTask,
   writeFile,
 } from './lib/tauri';
 import type {
@@ -26,6 +27,7 @@ import type {
   GradleLogEvent,
   JdkInfo,
   ProjectMeta,
+  RunStatus,
   ThemeMode,
 } from './types';
 
@@ -48,6 +50,7 @@ export function App() {
   const [jdkChecking, setJdkChecking] = useState<boolean>(true);
   const [logs, setLogs] = useState<GradleLogEvent[]>([]);
   const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [runStatus, setRunStatus] = useState<RunStatus>('idle');
   const [modalOpen, setModalOpen] = useState<boolean>(false);
 
   const t = translations[locale];
@@ -108,6 +111,15 @@ export function App() {
 
     listenGradleLog((event) => {
       setLogs((prev) => [...prev, event]);
+      if (
+        event.stream === 'stdout' &&
+        (event.line.includes('> Task :runClient') ||
+          event.line.includes('Setting user:') ||
+          event.line.includes('LWJGL') ||
+          event.line.includes('ModLauncher running'))
+      ) {
+        setRunStatus((prev) => (prev === 'preparing' ? 'running' : prev));
+      }
     }).then((fn) => {
       unlistenLog = fn;
     });
@@ -116,11 +128,14 @@ export function App() {
       setLogs((prev) => [
         ...prev,
         {
-          stream: event.success ? 'system' : 'stderr',
-          line: `[${event.task}] exited with code ${event.code ?? 'unknown'}`,
+          stream: event.cancelled || event.success ? 'system' : 'stderr',
+          line: event.cancelled
+            ? `[${event.task}] stopped`
+            : `[${event.task}] exited with code ${event.code ?? 'unknown'}`,
         },
       ]);
       setIsRunning(false);
+      setRunStatus(event.cancelled || event.success ? 'idle' : 'error');
     }).then((fn) => {
       unlistenExit = fn;
     });
@@ -209,21 +224,44 @@ export function App() {
 
   const handleRunClient = useCallback(async () => {
     if (!projectDir || isRunning) return;
+    if (!jdkInfo?.found || !jdkInfo.path) {
+      setRunStatus('error');
+      setLogs((prev) => [
+        ...prev,
+        { stream: 'stderr', line: t.jdkMissingGuidance },
+      ]);
+      return;
+    }
+
     setIsRunning(true);
+    setRunStatus('preparing');
     try {
       await runGradleTask({
         projectDir,
         task: 'runClient',
-        javaHome: jdkInfo?.found ? jdkInfo.path : null,
+        javaHome: jdkInfo.path,
       });
     } catch (err) {
       setLogs((prev) => [
         ...prev,
         { stream: 'stderr', line: `Gradle error: ${String(err)}` },
       ]);
+      setRunStatus('error');
       setIsRunning(false);
     }
-  }, [projectDir, isRunning, jdkInfo]);
+  }, [projectDir, isRunning, jdkInfo, t.jdkMissingGuidance]);
+
+  const handleStopClient = useCallback(async () => {
+    if (!isRunning) return;
+    try {
+      await stopGradleTask();
+    } catch (err) {
+      setLogs((prev) => [
+        ...prev,
+        { stream: 'stderr', line: `Failed to stop Gradle: ${String(err)}` },
+      ]);
+    }
+  }, [isRunning]);
 
   return (
     <div className="app-shell">
@@ -234,6 +272,7 @@ export function App() {
         onModeChange={setMode}
         onOpenNewProject={() => setModalOpen(true)}
         onRunClient={handleRunClient}
+        onStopClient={handleStopClient}
         isRunning={isRunning}
         locale={locale}
         onToggleLocale={() => setLocale((prev) => (prev === 'ja' ? 'en' : 'ja'))}
@@ -270,6 +309,9 @@ export function App() {
           onRunClient={() => {
             void handleRunClient();
           }}
+          onStopClient={() => {
+            void handleStopClient();
+          }}
           onSwitchToCode={() => setMode('code')}
           onOpenNewProject={() => setModalOpen(true)}
         />
@@ -281,6 +323,11 @@ export function App() {
         jdkChecking={jdkChecking}
         onRecheckJdk={() => {
           void checkJdk(activeExtension?.javaVersion ?? 17);
+        }}
+        runStatus={runStatus}
+        isRunning={isRunning}
+        onStopClient={() => {
+          void handleStopClient();
         }}
         logs={logs}
         onClearLogs={() => setLogs([])}

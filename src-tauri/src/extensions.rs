@@ -266,6 +266,17 @@ fn copy_template_dir(
                 }
             }
         }
+
+        #[cfg(unix)]
+        if dst_path.file_name().and_then(|n| n.to_str()) == Some("gradlew") {
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = fs::metadata(&dst_path)
+                .map_err(|e| format!("Failed to read permissions for {:?}: {}", dst_path, e))?
+                .permissions();
+            perms.set_mode(0o755);
+            fs::set_permissions(&dst_path, perms)
+                .map_err(|e| format!("Failed to set executable permission on {:?}: {}", dst_path, e))?;
+        }
     }
 
     Ok(())
@@ -398,6 +409,8 @@ pub fn create_mod_project(
             &mut main_file,
         )?;
     }
+
+    crate::gradle::ensure_gradle_wrapper_jar_sync(&dst_root)?;
 
     // Ensure standard mod directories declared in paths.json exist.
     let paths_file = ext_root.join("paths.json");
