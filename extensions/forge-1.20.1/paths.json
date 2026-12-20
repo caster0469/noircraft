@@ -1,0 +1,7 @@
+{
+  "modsToml": "src/main/resources/META-INF/mods.toml",
+  "recipesDir": "src/main/resources/data/{modid}/recipes",
+  "modelsDir": "src/main/resources/assets/{modid}/models",
+  "langDir": "src/main/resources/assets/{modid}/lang",
+  "javaDir": "src/main/java"
+}

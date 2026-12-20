@@ -1,0 +1,20 @@
+{
+  "id": "forge-1.20.1",
+  "name": "Forge 1.20.1",
+  "loader": "forge",
+  "mcVersion": "1.20.1",
+  "loaderVersion": "47.4.0",
+  "javaVersion": 17,
+  "tasks": [
+    {
+      "id": "runClient",
+      "label": "Run Client",
+      "gradleTask": "runClient"
+    },
+    {
+      "id": "build",
+      "label": "Build",
+      "gradleTask": "build"
+    }
+  ]
+}
