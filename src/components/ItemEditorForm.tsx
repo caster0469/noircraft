@@ -13,6 +13,7 @@ import type {
   ToolTier,
   ToolType,
 } from '../types';
+import { TrashIcon } from './Icons';
 import { TexturePicker, type TextureSelection } from './TexturePicker';
 import { ThemedSelect } from './ThemedSelect';
 
@@ -24,6 +25,8 @@ interface ItemEditorFormProps {
   initial?: ModElementEntry | null;
   onCancel: () => void;
   onSave: (spec: ItemSpec) => Promise<void>;
+  onDelete?: () => Promise<void>;
+  onTexturePreviewChange?: (url: string | null) => void;
 }
 
 const EMPTY_TEXTURE: TextureSelection = {
@@ -39,6 +42,8 @@ export function ItemEditorForm({
   initial,
   onCancel,
   onSave,
+  onDelete,
+  onTexturePreviewChange,
 }: ItemEditorFormProps) {
   const isEditing = Boolean(initial);
   const initialCategory: ItemCategory = initial?.tool
@@ -109,6 +114,11 @@ export function ItemEditorForm({
     }
   };
 
+  const handleTextureChange = (next: TextureSelection) => {
+    setTexture(next);
+    onTexturePreviewChange?.(next.previewUrl ?? null);
+  };
+
   const handleToolTypeChange = (value: string) => {
     const next = value as ToolType;
     setToolType(next);
@@ -163,209 +173,225 @@ export function ItemEditorForm({
   };
 
   return (
-    <form className="workshop-form" onSubmit={handleSubmit}>
-      <div className="workshop-form-header">
-        <h3>{isEditing ? t.editorEditItemTitle : t.editorNewItemTitle}</h3>
-        <button type="button" className="btn btn-compact" onClick={onCancel}>
-          {t.workshopBackToDashboard}
-        </button>
-      </div>
-
-      <div className="form-grid-2">
-        <div className="field">
-          <label>{t.fieldDisplayNameJa}</label>
-          <input
-            className="input"
-            value={nameJa}
-            onChange={(e) => setNameJa(e.target.value)}
-            placeholder="例: ルビーの原石"
-          />
-        </div>
-        <div className="field">
-          <label>{t.fieldDisplayNameEn}</label>
-          <input
-            className="input"
-            value={nameEn}
-            onChange={(e) => handleNameEnChange(e.target.value)}
-            placeholder="e.g. Ruby Gem"
-            required
-          />
-        </div>
-      </div>
-
-      <div className="form-grid-2">
-        <div className="field">
-          <label>{t.fieldRegistryId}</label>
-          <input
-            className="input mono-input"
-            value={registryId}
-            disabled={isEditing}
-            onChange={(e) => {
-              setIdEdited(true);
-              setRegistryId(e.target.value);
-            }}
-            placeholder="ruby_gem"
-            required
-          />
-          <span className="field-hint">{t.fieldRegistryIdHint}</span>
-        </div>
-        <div className="field">
-          <label>{t.fieldCreativeTab}</label>
-          <ThemedSelect
-            options={creativeOptions}
-            value={creativeTab}
-            onChange={(v) => setCreativeTab(v as CreativeTabId)}
-            ariaLabel={t.fieldCreativeTab}
-          />
-        </div>
-      </div>
-
-      <TexturePicker
-        t={t}
-        existingPreviewUrl={initial?.textureDataUrl ?? null}
-        value={texture}
-        onChange={setTexture}
-      />
-
-      <div className="form-grid-2">
-        <div className="field">
-          <label>{t.fieldItemKind}</label>
-          <div className="segmented">
-            {(['standard', 'food', 'tool'] as ItemCategory[]).map((kind) => (
-              <button
-                key={kind}
-                type="button"
-                className={`segmented-btn ${category === kind ? 'active' : ''}`}
-                onClick={() => setCategory(kind)}
-              >
-                {kind === 'standard'
-                  ? t.itemKindStandard
-                  : kind === 'food'
-                    ? t.itemKindFood
-                    : t.itemKindTool}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="field">
-          <label>{t.fieldMaxStackSize}</label>
-          <input
-            className="input"
-            type="number"
-            min={1}
-            max={64}
-            disabled={category === 'tool'}
-            value={category === 'tool' ? '1' : maxStackSize}
-            onChange={(e) => setMaxStackSize(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {category === 'food' && (
-        <div className="workshop-subpanel">
-          <div className="form-grid-2">
-            <div className="field">
-              <label>{t.fieldFoodNutrition}</label>
-              <input
-                className="input"
-                type="number"
-                min={0}
-                max={40}
-                value={nutrition}
-                onChange={(e) => setNutrition(e.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label>{t.fieldFoodSaturation}</label>
-              <input
-                className="input"
-                type="number"
-                step={0.1}
-                min={0}
-                max={10}
-                value={saturation}
-                onChange={(e) => setSaturation(e.target.value)}
-              />
-            </div>
-          </div>
-          <label className="checkbox-row">
+    <form className="inspector-form" onSubmit={handleSubmit}>
+      <div className="inspector-scroll">
+        <div className="inspector-section">
+          <div className="field">
+            <label>{t.fieldDisplayNameJa}</label>
             <input
-              type="checkbox"
-              checked={alwaysEat}
-              onChange={(e) => setAlwaysEat(e.target.checked)}
+              className="input"
+              value={nameJa}
+              onChange={(e) => setNameJa(e.target.value)}
+              placeholder="例: ルビーの原石"
             />
-            <span>{t.fieldFoodAlwaysEat}</span>
-          </label>
-        </div>
-      )}
-
-      {category === 'tool' && (
-        <div className="workshop-subpanel">
-          <div className="form-grid-2">
-            <div className="field">
-              <label>{t.fieldToolType}</label>
-              <ThemedSelect
-                options={toolTypeOptions}
-                value={toolType}
-                onChange={handleToolTypeChange}
-                ariaLabel={t.fieldToolType}
-              />
-            </div>
-            <div className="field">
-              <label>{t.fieldToolTier}</label>
-              <ThemedSelect
-                options={TOOL_TIER_OPTIONS}
-                value={toolTier}
-                onChange={(v) => setToolTier(v as ToolTier)}
-                ariaLabel={t.fieldToolTier}
-              />
-            </div>
           </div>
-          <div className="form-grid-3">
-            <div className="field">
-              <label>{t.fieldToolDamage}</label>
-              <input
-                className="input"
-                type="number"
-                step={0.5}
-                value={attackDamage}
-                onChange={(e) => setAttackDamage(e.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label>{t.fieldToolSpeed}</label>
-              <input
-                className="input"
-                type="number"
-                step={0.1}
-                value={attackSpeed}
-                onChange={(e) => setAttackSpeed(e.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label>{t.fieldToolDurability}</label>
-              <input
-                className="input"
-                type="number"
-                min={1}
-                value={durability}
-                placeholder={t.fieldToolDurabilityHint}
-                onChange={(e) => setDurability(e.target.value)}
-              />
-            </div>
+          <div className="field">
+            <label>{t.fieldDisplayNameEn}</label>
+            <input
+              className="input"
+              value={nameEn}
+              onChange={(e) => handleNameEnChange(e.target.value)}
+              placeholder="e.g. Ruby Gem"
+              required
+            />
+          </div>
+          <div className="field">
+            <label>{t.fieldRegistryId}</label>
+            <input
+              className="input mono-input"
+              value={registryId}
+              disabled={isEditing}
+              onChange={(e) => {
+                setIdEdited(true);
+                setRegistryId(e.target.value);
+              }}
+              placeholder="ruby_gem"
+              required
+            />
+            {!isEditing && (
+              <span className="field-hint">{t.fieldRegistryIdHint}</span>
+            )}
           </div>
         </div>
-      )}
 
-      {error && <div className="form-error">{error}</div>}
+        <div className="inspector-section">
+          <div className="field">
+            <label>{t.fieldCreativeTab}</label>
+            <ThemedSelect
+              options={creativeOptions}
+              value={creativeTab}
+              onChange={(v) => setCreativeTab(v as CreativeTabId)}
+              ariaLabel={t.fieldCreativeTab}
+            />
+          </div>
 
-      <div className="workshop-form-actions">
-        <button type="button" className="btn" onClick={onCancel}>
-          {t.cancel}
-        </button>
-        <button type="submit" className="btn btn-accent" disabled={saving}>
-          {saving ? t.saving : t.saveElement}
+          <TexturePicker
+            t={t}
+            existingPreviewUrl={initial?.textureDataUrl ?? null}
+            value={texture}
+            onChange={handleTextureChange}
+          />
+        </div>
+
+        <div className="inspector-section">
+          <div className="field">
+            <label>{t.fieldItemKind}</label>
+            <div className="segmented">
+              {(['standard', 'food', 'tool'] as ItemCategory[]).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  className={`segmented-btn ${category === kind ? 'active' : ''}`}
+                  onClick={() => setCategory(kind)}
+                >
+                  {kind === 'standard'
+                    ? t.itemKindStandard
+                    : kind === 'food'
+                      ? t.itemKindFood
+                      : t.itemKindTool}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="field">
+            <label>{t.fieldMaxStackSize}</label>
+            <input
+              className="input"
+              type="number"
+              min={1}
+              max={64}
+              disabled={category === 'tool'}
+              value={category === 'tool' ? '1' : maxStackSize}
+              onChange={(e) => setMaxStackSize(e.target.value)}
+            />
+          </div>
+
+          {category === 'food' && (
+            <div className="inspector-subsection">
+              <div className="form-grid-2">
+                <div className="field">
+                  <label>{t.fieldFoodNutrition}</label>
+                  <input
+                    className="input"
+                    type="number"
+                    min={0}
+                    max={40}
+                    value={nutrition}
+                    onChange={(e) => setNutrition(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label>{t.fieldFoodSaturation}</label>
+                  <input
+                    className="input"
+                    type="number"
+                    step={0.1}
+                    min={0}
+                    max={10}
+                    value={saturation}
+                    onChange={(e) => setSaturation(e.target.value)}
+                  />
+                </div>
+              </div>
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={alwaysEat}
+                  onChange={(e) => setAlwaysEat(e.target.checked)}
+                />
+                <span>{t.fieldFoodAlwaysEat}</span>
+              </label>
+            </div>
+          )}
+
+          {category === 'tool' && (
+            <div className="inspector-subsection">
+              <div className="field">
+                <label>{t.fieldToolType}</label>
+                <ThemedSelect
+                  options={toolTypeOptions}
+                  value={toolType}
+                  onChange={handleToolTypeChange}
+                  ariaLabel={t.fieldToolType}
+                />
+              </div>
+              <div className="field">
+                <label>{t.fieldToolTier}</label>
+                <ThemedSelect
+                  options={TOOL_TIER_OPTIONS}
+                  value={toolTier}
+                  onChange={(v) => setToolTier(v as ToolTier)}
+                  ariaLabel={t.fieldToolTier}
+                />
+              </div>
+              <div className="form-grid-2">
+                <div className="field">
+                  <label>{t.fieldToolDamage}</label>
+                  <input
+                    className="input"
+                    type="number"
+                    step={0.5}
+                    value={attackDamage}
+                    onChange={(e) => setAttackDamage(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label>{t.fieldToolSpeed}</label>
+                  <input
+                    className="input"
+                    type="number"
+                    step={0.1}
+                    value={attackSpeed}
+                    onChange={(e) => setAttackSpeed(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <label>{t.fieldToolDurability}</label>
+                <input
+                  className="input"
+                  type="number"
+                  min={1}
+                  value={durability}
+                  placeholder={t.fieldToolDurabilityHint}
+                  onChange={(e) => setDurability(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        {error && <div className="inspector-error">{error}</div>}
+      </div>
+
+      <div className="inspector-footer">
+        {isEditing && onDelete ? (
+          <button
+            type="button"
+            className="btn btn-danger btn-compact"
+            onClick={() => {
+              void onDelete();
+            }}
+          >
+            <TrashIcon size={12} />
+            <span>{t.workshopDelete}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-compact"
+            onClick={onCancel}
+          >
+            {t.cancel}
+          </button>
+        )}
+        <button
+          type="submit"
+          className="btn btn-primary btn-compact"
+          disabled={saving}
+        >
+          {saving ? t.saving : t.saveShort}
         </button>
       </div>
     </form>

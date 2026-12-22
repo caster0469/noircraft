@@ -43,7 +43,6 @@ import type {
   RunStatus,
   SidebarView,
   ThemeMode,
-  WorkshopSection,
 } from './types';
 
 export function App() {
@@ -51,8 +50,8 @@ export function App() {
   const [theme, setTheme] = useState<ThemeMode>('dark');
   const [mode, setMode] = useState<EditorMode>('gui');
 
-  // IDE Shell layout state
-  const [sidebarView, setSidebarView] = useState<SidebarView>('explorer');
+  // IDE Shell layout state: default to Mod Elements sidebar in GUI mode
+  const [sidebarView, setSidebarView] = useState<SidebarView>('elements');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [bottomPanelOpen, setBottomPanelOpen] = useState<boolean>(true);
   const [bottomPanelTab, setBottomPanelTab] = useState<BottomPanelTab>('console');
@@ -67,11 +66,10 @@ export function App() {
   const [savedContent, setSavedContent] = useState<string>('');
   const [editorContent, setEditorContent] = useState<string>('');
 
-  // Shared Mod Elements state (used by both ModElementsSidebar and GuiDashboard)
+  // Shared Mod Elements state (used by both ModElementsSidebar and 3-pane GuiDashboard)
   const [elements, setElements] = useState<ModElementsResult | null>(null);
   const [elementsLoading, setElementsLoading] = useState<boolean>(false);
   const [elementsError, setElementsError] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<WorkshopSection>('items');
   const [editing, setEditing] = useState<{
     kind: ModElementKind;
     entry: ModElementEntry | null;
@@ -137,18 +135,37 @@ export function App() {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  const loadElements = useCallback(async (dir: string) => {
-    setElementsLoading(true);
-    setElementsError(null);
-    try {
-      const result = await listModElements(dir);
-      setElements(result);
-    } catch (err) {
-      setElementsError(String(err));
-    } finally {
-      setElementsLoading(false);
-    }
-  }, []);
+  const loadElements = useCallback(
+    async (dir: string): Promise<ModElementsResult | null> => {
+      setElementsLoading(true);
+      setElementsError(null);
+      try {
+        const result = await listModElements(dir);
+        setElements(result);
+        setEditing((prev) => {
+          if (prev?.entry) {
+            const pool = prev.kind === 'item' ? result.items : result.blocks;
+            const refreshed = pool.find((el) => el.id === prev.entry?.id);
+            if (refreshed) {
+              return { kind: refreshed.kind, entry: refreshed };
+            }
+          }
+          if (prev && prev.entry === null) {
+            return prev;
+          }
+          const first = result.items[0] ?? result.blocks[0] ?? null;
+          return first ? { kind: first.kind, entry: first } : null;
+        });
+        return result;
+      } catch (err) {
+        setElementsError(String(err));
+        return null;
+      } finally {
+        setElementsLoading(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!projectDir) {
@@ -314,6 +331,8 @@ export function App() {
         setEditorContent('');
       }
       setMode(params.openInCode ? 'code' : 'gui');
+      setSidebarView(params.openInCode ? 'explorer' : 'elements');
+      setSidebarOpen(true);
       setLogs((prev) => [
         ...prev,
         {
@@ -430,13 +449,20 @@ export function App() {
     }
   }, [bottomPanelOpen, bottomPanelTab]);
 
+  const selectedElementKey = editing?.entry
+    ? `${editing.entry.kind}:${editing.entry.id}`
+    : null;
+
   return (
     <div className="app-shell">
       <TopBar
         t={t}
         projectDir={projectDir}
+        projectMeta={projectMeta}
+        activeExtension={activeExtension}
         mode={mode}
         onModeChange={setMode}
+        isDirty={isDirty}
         onOpenNewProject={() => setModalOpen(true)}
         onRefreshTree={() => {
           if (projectDir) {
@@ -479,7 +505,28 @@ export function App() {
         />
 
         {sidebarOpen &&
-          (sidebarView === 'explorer' ? (
+          (sidebarView === 'elements' ? (
+            <ModElementsSidebar
+              t={t}
+              hasProject={Boolean(projectDir)}
+              items={elements?.items ?? []}
+              blocks={elements?.blocks ?? []}
+              selectedKey={selectedElementKey}
+              onCreateElement={(kind) => {
+                setEditing({ kind, entry: null });
+                setMode('gui');
+              }}
+              onSelectElement={(entry) => {
+                setEditing({ kind: entry.kind, entry });
+                setMode('gui');
+              }}
+              onRefresh={() => {
+                if (projectDir) {
+                  void loadElements(projectDir);
+                }
+              }}
+            />
+          ) : sidebarView === 'explorer' ? (
             <FileTree
               t={t}
               root={fileTree}
@@ -491,38 +538,6 @@ export function App() {
                 }
               }}
               onOpenNewProject={() => setModalOpen(true)}
-            />
-          ) : sidebarView === 'elements' ? (
-            <ModElementsSidebar
-              t={t}
-              hasProject={Boolean(projectDir)}
-              items={elements?.items ?? []}
-              blocks={elements?.blocks ?? []}
-              activeSection={activeSection}
-              onSelectSection={(section) => {
-                setActiveSection(section);
-                setEditing(null);
-                setMode('gui');
-              }}
-              onCreateElement={(kind) => {
-                setActiveSection(kind === 'item' ? 'items' : 'blocks');
-                setEditing({ kind, entry: null });
-                setMode('gui');
-              }}
-              onSelectElement={(entry) => {
-                setActiveSection(entry.kind === 'item' ? 'items' : 'blocks');
-                if (entry.managed) {
-                  setEditing({ kind: entry.kind, entry });
-                  setMode('gui');
-                } else {
-                  void handleSelectFile(entry.codeFilePath);
-                }
-              }}
-              onRefresh={() => {
-                if (projectDir) {
-                  void loadElements(projectDir);
-                }
-              }}
             />
           ) : sidebarView === 'run' ? (
             <RunManagerSidebar
@@ -568,10 +583,8 @@ export function App() {
             t={t}
             locale={locale}
             mode={mode}
-            onModeChange={setMode}
             projectDir={projectDir}
             projectMeta={projectMeta}
-            activeExtension={activeExtension}
             filePath={selectedFile}
             content={editorContent}
             isDirty={isDirty}
@@ -606,14 +619,13 @@ export function App() {
             elements={elements}
             elementsLoading={elementsLoading}
             elementsError={elementsError}
-            activeSection={activeSection}
-            onSelectSection={setActiveSection}
             editing={editing}
             onSetEditing={setEditing}
             onReloadElements={async () => {
               if (projectDir) {
-                await loadElements(projectDir);
+                return loadElements(projectDir);
               }
+              return null;
             }}
           />
 
@@ -656,13 +668,6 @@ export function App() {
           setSidebarOpen(true);
         }}
         runStatus={runStatus}
-        isRunning={isRunning}
-        onRunClient={() => {
-          void handleRunClient();
-        }}
-        onStopClient={() => {
-          void handleStopClient();
-        }}
       />
 
       <NewProjectModal

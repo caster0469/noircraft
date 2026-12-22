@@ -161,6 +161,24 @@ export interface Translations {
   panelToggle: string;
   guiOverviewHeading: string;
   elementsSidebarEmpty: string;
+  // 3-pane GUI workspace
+  guiUiScreensTitle: string;
+  guiEntryM2Badge: string;
+  openJava: string;
+  openJson: string;
+  inspectorTitle: string;
+  inspectorEmpty: string;
+  inspectorCustomNotice: string;
+  viewportPreview2d: string;
+  viewportPreview3d: string;
+  viewportReadyHint: string;
+  viewportEmptyTitle: string;
+  viewportEmptyHint: string;
+  viewportNoTexture: string;
+  projectInfoTitle: string;
+  sectionPlannedNote: string;
+  saveShort: string;
+  modElementsEmptySection: string;
 }
 
 const ja: Translations = {
@@ -323,6 +341,23 @@ const ja: Translations = {
   panelToggle: 'パネル切替',
   guiOverviewHeading: 'Mod 概要',
   elementsSidebarEmpty: 'プロジェクトを作成すると要素が表示されます。',
+  guiUiScreensTitle: 'UI 画面',
+  guiEntryM2Badge: 'M2',
+  openJava: 'Open Java',
+  openJson: 'Open JSON',
+  inspectorTitle: 'プロパティ',
+  inspectorEmpty: '左の Mod 要素から選択するか、+ から新規作成してください。',
+  inspectorCustomNotice: '手書きコードの要素のため、GUI フォームでは編集できません。',
+  viewportPreview2d: '2D',
+  viewportPreview3d: '3D (M1-3)',
+  viewportReadyHint: '16×16 フルカラープレビュー · M1-3 で 3D 表示対応予定',
+  viewportEmptyTitle: '要素が選択されていません',
+  viewportEmptyHint: '左の Mod 要素から選択するか、+ ボタンで追加してください。',
+  viewportNoTexture: 'テクスチャ未設定',
+  projectInfoTitle: 'プロジェクト情報',
+  sectionPlannedNote: '今後のマイルストーンで追加予定',
+  saveShort: '保存',
+  modElementsEmptySection: '要素なし',
 };
 
 const en: Translations = {
@@ -485,6 +520,23 @@ const en: Translations = {
   panelToggle: 'Toggle Panel',
   guiOverviewHeading: 'Mod Overview',
   elementsSidebarEmpty: 'Create a project to browse elements.',
+  guiUiScreensTitle: 'UI Screens',
+  guiEntryM2Badge: 'M2',
+  openJava: 'Open Java',
+  openJson: 'Open JSON',
+  inspectorTitle: 'Properties Inspector',
+  inspectorEmpty: 'Select an element from Mod Elements or click + to create one.',
+  inspectorCustomNotice: 'Hand-written element; edit directly in Java/JSON.',
+  viewportPreview2d: '2D',
+  viewportPreview3d: '3D (M1-3)',
+  viewportReadyHint: '16×16 full-color preview · 3D viewport planned in M1-3',
+  viewportEmptyTitle: 'No element selected',
+  viewportEmptyHint: 'Select an item or block from the sidebar, or click + to add one.',
+  viewportNoTexture: 'No texture',
+  projectInfoTitle: 'Project Info',
+  sectionPlannedNote: 'Planned in upcoming milestone',
+  saveShort: 'Save',
+  modElementsEmptySection: 'Empty',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };

@@ -2,24 +2,20 @@ import type { KeyboardEvent } from 'react';
 import type { Locale, Translations } from '../i18n';
 import type {
   EditorMode,
-  ExtensionInfo,
   ModElementEntry,
   ModElementKind,
   ModElementsResult,
   ProjectMeta,
-  WorkshopSection,
 } from '../types';
 import { GuiDashboard } from './GuiDashboard';
-import { BrandMarkIcon, CodeIcon, LayoutIcon, PlusIcon } from './Icons';
+import { BrandMarkIcon, PlusIcon } from './Icons';
 
 interface CodeEditorProps {
   t: Translations;
   locale: Locale;
   mode: EditorMode;
-  onModeChange: (mode: EditorMode) => void;
   projectDir: string | null;
   projectMeta: ProjectMeta | null;
-  activeExtension: ExtensionInfo | null;
   filePath: string | null;
   content: string;
   isDirty: boolean;
@@ -32,23 +28,19 @@ interface CodeEditorProps {
   elements: ModElementsResult | null;
   elementsLoading: boolean;
   elementsError: string | null;
-  activeSection: WorkshopSection;
-  onSelectSection: (section: WorkshopSection) => void;
   editing: { kind: ModElementKind; entry: ModElementEntry | null } | null;
   onSetEditing: (
     next: { kind: ModElementKind; entry: ModElementEntry | null } | null,
   ) => void;
-  onReloadElements: () => Promise<void>;
+  onReloadElements: () => Promise<ModElementsResult | null>;
 }
 
 export function CodeEditor({
   t,
   locale,
   mode,
-  onModeChange,
   projectDir,
   projectMeta,
-  activeExtension,
   filePath,
   content,
   isDirty,
@@ -61,8 +53,6 @@ export function CodeEditor({
   elements,
   elementsLoading,
   elementsError,
-  activeSection,
-  onSelectSection,
   editing,
   onSetEditing,
   onReloadElements,
@@ -119,68 +109,17 @@ export function CodeEditor({
       : filePath
     : null;
 
-  const fileName = relativeLabel
-    ? relativeLabel.split(/[\\/]/).pop() ?? relativeLabel
-    : t.modeCode;
-
   return (
     <main className="main-pane">
-      {/* Slim integrated view/file tab bar (replaces floating pill toggle) */}
-      <div className="tabs" role="tablist" aria-label={t.appName}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'gui'}
-          data-active={mode === 'gui'}
-          className="editor-tab"
-          onClick={() => onModeChange('gui')}
-        >
-          <LayoutIcon size={13} />
-          <span>{t.modeGui}</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'code'}
-          data-active={mode === 'code'}
-          className="editor-tab"
-          onClick={() => onModeChange('code')}
-          title={filePath ?? undefined}
-        >
-          <CodeIcon size={13} />
-          <span>{fileName}</span>
-          {isDirty && <i className="dirty-dot" aria-label="unsaved" />}
-        </button>
-
-        <div className="tabs-spacer" />
-
-        {mode === 'code' && filePath && (
-          <div className="tabs-actions">
-            <button
-              type="button"
-              className="btn btn-compact"
-              disabled={!isDirty}
-              onClick={onSave}
-            >
-              {isDirty ? `${t.save}` : t.saved}
-            </button>
-          </div>
-        )}
-      </div>
-
       {mode === 'gui' ? (
         <GuiDashboard
           t={t}
           locale={locale}
           projectDir={projectDir}
           projectMeta={projectMeta}
-          activeExtension={activeExtension}
           elements={elements}
           loading={elementsLoading}
           externalError={elementsError}
-          activeSection={activeSection}
-          onSelectSection={onSelectSection}
           editing={editing}
           onSetEditing={onSetEditing}
           onReloadElements={onReloadElements}
@@ -195,10 +134,23 @@ export function CodeEditor({
       ) : (
         <>
           <div className="breadcrumbs-bar">
-            <span className="breadcrumbs-path" title={filePath}>
-              {relativeLabel}
-            </span>
-            {isDirty && <span>Ctrl+S</span>}
+            <div className="breadcrumbs-left">
+              <span className="breadcrumbs-path" title={filePath}>
+                {relativeLabel}
+              </span>
+              {isDirty && <i className="dirty-dot" aria-label="unsaved" />}
+            </div>
+            <div className="breadcrumbs-actions">
+              {isDirty && <span className="breadcrumbs-hint">Ctrl+S</span>}
+              <button
+                type="button"
+                className="btn btn-compact"
+                disabled={!isDirty}
+                onClick={onSave}
+              >
+                {isDirty ? t.save : t.saved}
+              </button>
+            </div>
           </div>
           <textarea
             className="code-textarea"

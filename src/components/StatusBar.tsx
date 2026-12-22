@@ -4,8 +4,6 @@ import {
   AlertCircleIcon,
   AlertTriangleIcon,
   FolderIcon,
-  PlayIcon,
-  StopIcon,
 } from './Icons';
 
 interface StatusBarProps {
@@ -20,9 +18,6 @@ interface StatusBarProps {
   onToggleProblems: () => void;
   onOpenRunManager: () => void;
   runStatus: RunStatus;
-  isRunning: boolean;
-  onRunClient: () => void;
-  onStopClient: () => void;
 }
 
 export function StatusBar({
@@ -37,9 +32,6 @@ export function StatusBar({
   onToggleProblems,
   onOpenRunManager,
   runStatus,
-  isRunning,
-  onRunClient,
-  onStopClient,
 }: StatusBarProps) {
   const projectLabel = projectDir
     ? projectDir.split(/[\\/]/).filter(Boolean).pop() || projectDir
@@ -52,7 +44,7 @@ export function StatusBar({
   const jdkLabel = jdkChecking
     ? t.jdkChecking
     : jdkInfo?.found
-      ? `${t.jdkReady}`
+      ? t.jdkReady
       : t.jdkMissing;
 
   const jdkDotClass = jdkChecking
@@ -74,21 +66,20 @@ export function StatusBar({
     <footer className="statusbar">
       <div className="status-left">
         <span className="status-item" title={projectDir ?? undefined}>
-          <FolderIcon size={12} />
+          <FolderIcon size={11} />
           <span>{projectLabel}</span>
         </span>
+        <span className="status-sep" aria-hidden="true">|</span>
         <span className="status-item">{targetLabel}</span>
+        <span className="status-sep" aria-hidden="true">|</span>
         <button
           type="button"
-          className="status-btn"
-          aria-pressed={problemsOpen}
-          title={t.problemsTitle}
-          onClick={onToggleProblems}
+          className={`status-btn ${!jdkChecking && !jdkInfo?.found ? 'status-warning' : ''}`}
+          onClick={onOpenRunManager}
+          title={jdkInfo?.path ?? jdkLabel}
         >
-          <AlertCircleIcon size={11} />
-          <span>{errorCount}</span>
-          <AlertTriangleIcon size={11} />
-          <span>{warningCount}</span>
+          <span className={jdkDotClass} />
+          <span>{jdkLabel}</span>
         </button>
       </div>
 
@@ -111,33 +102,16 @@ export function StatusBar({
         )}
         <button
           type="button"
-          className={`status-btn ${!jdkChecking && !jdkInfo?.found ? 'status-warning' : ''}`}
-          onClick={onOpenRunManager}
-          title={jdkInfo?.path ?? jdkLabel}
+          className="status-btn"
+          aria-pressed={problemsOpen}
+          title={t.problemsTitle}
+          onClick={onToggleProblems}
         >
-          <span className={jdkDotClass} />
-          <span>{jdkLabel}</span>
+          <AlertCircleIcon size={11} />
+          <span>{errorCount}</span>
+          <AlertTriangleIcon size={11} />
+          <span>{warningCount}</span>
         </button>
-        {isRunning ? (
-          <button
-            type="button"
-            className="status-btn status-btn-run"
-            onClick={onStopClient}
-          >
-            <StopIcon size={10} />
-            <span>{t.stopRun}</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="status-btn status-btn-run"
-            disabled={!projectDir}
-            onClick={onRunClient}
-          >
-            <PlayIcon size={10} />
-            <span>{t.runClient}</span>
-          </button>
-        )}
       </div>
     </footer>
   );
