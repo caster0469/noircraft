@@ -1,10 +1,11 @@
 import type { KeyboardEvent } from 'react';
-import type { Translations } from '../i18n';
+import type { Locale, Translations } from '../i18n';
 import type { EditorMode, ExtensionInfo, ProjectMeta } from '../types';
 import { GuiDashboard } from './GuiDashboard';
 
 interface CodeEditorProps {
   t: Translations;
+  locale: Locale;
   mode: EditorMode;
   projectDir: string | null;
   projectMeta: ProjectMeta | null;
@@ -18,11 +19,15 @@ interface CodeEditorProps {
   onRunClient: () => void;
   onStopClient: () => void;
   onSwitchToCode: () => void;
+  onOpenCodeFile: (filePath: string) => void;
+  onElementsChanged: () => void;
+  onLog: (stream: 'stdout' | 'stderr' | 'system', line: string) => void;
   onOpenNewProject: () => void;
 }
 
 export function CodeEditor({
   t,
+  locale,
   mode,
   projectDir,
   projectMeta,
@@ -36,6 +41,9 @@ export function CodeEditor({
   onRunClient,
   onStopClient,
   onSwitchToCode,
+  onOpenCodeFile,
+  onElementsChanged,
+  onLog,
   onOpenNewProject,
 }: CodeEditorProps) {
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -79,6 +87,7 @@ export function CodeEditor({
     return (
       <GuiDashboard
         t={t}
+        locale={locale}
         projectDir={projectDir}
         projectMeta={projectMeta}
         activeExtension={activeExtension}
@@ -86,6 +95,9 @@ export function CodeEditor({
         onRunClient={onRunClient}
         onStopClient={onStopClient}
         onSwitchToCode={onSwitchToCode}
+        onOpenCodeFile={onOpenCodeFile}
+        onElementsChanged={onElementsChanged}
+        onLog={onLog}
       />
     );
   }

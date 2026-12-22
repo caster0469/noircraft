@@ -2,6 +2,8 @@
   "modsToml": "src/main/resources/META-INF/mods.toml",
   "recipesDir": "src/main/resources/data/{modid}/recipes",
   "modelsDir": "src/main/resources/assets/{modid}/models",
+  "blockstatesDir": "src/main/resources/assets/{modid}/blockstates",
+  "texturesDir": "src/main/resources/assets/{modid}/textures",
   "langDir": "src/main/resources/assets/{modid}/lang",
   "javaDir": "src/main/java"
 }
