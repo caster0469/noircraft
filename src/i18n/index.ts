@@ -135,6 +135,32 @@ export interface Translations {
   fieldRequiresTool: string;
   saving: string;
   saveElement: string;
+  // IDE Shell
+  menuFile: string;
+  menuView: string;
+  menuRun: string;
+  menuToggleSidebar: string;
+  menuTogglePanel: string;
+  menuTheme: string;
+  menuLocale: string;
+  activityExplorer: string;
+  activityElements: string;
+  activityRun: string;
+  activitySettings: string;
+  runManagerTitle: string;
+  runManagerEnvironment: string;
+  runManagerStatus: string;
+  runStatusIdle: string;
+  settingsTitle: string;
+  settingsThemeLabel: string;
+  settingsLocaleLabel: string;
+  settingsJdkPathLabel: string;
+  settingsNotDetected: string;
+  problemsTitle: string;
+  problemsEmpty: string;
+  panelToggle: string;
+  guiOverviewHeading: string;
+  elementsSidebarEmpty: string;
 }
 
 const ja: Translations = {
@@ -272,6 +298,31 @@ const ja: Translations = {
   fieldRequiresTool: '適正ツールが必要 (requiresCorrectToolForDrops)',
   saving: '保存中...',
   saveElement: '保存して生成',
+  menuFile: 'ファイル',
+  menuView: '表示',
+  menuRun: '実行',
+  menuToggleSidebar: 'サイドバーを表示/非表示',
+  menuTogglePanel: '下部パネルを表示/非表示',
+  menuTheme: 'テーマ切替',
+  menuLocale: '言語切替',
+  activityExplorer: 'エクスプローラー',
+  activityElements: 'Mod 要素',
+  activityRun: '実行マネージャー',
+  activitySettings: '設定',
+  runManagerTitle: '実行マネージャー',
+  runManagerEnvironment: '実行環境',
+  runManagerStatus: 'ステータス',
+  runStatusIdle: '待機中',
+  settingsTitle: '設定',
+  settingsThemeLabel: 'テーマ',
+  settingsLocaleLabel: '表示言語',
+  settingsJdkPathLabel: 'JDK パス',
+  settingsNotDetected: '未検出',
+  problemsTitle: '問題',
+  problemsEmpty: '問題は検出されていません。',
+  panelToggle: 'パネル切替',
+  guiOverviewHeading: 'Mod 概要',
+  elementsSidebarEmpty: 'プロジェクトを作成すると要素が表示されます。',
 };
 
 const en: Translations = {
@@ -409,6 +460,31 @@ const en: Translations = {
   fieldRequiresTool: 'Requires Tool (requiresCorrectToolForDrops)',
   saving: 'Saving...',
   saveElement: 'Save & Generate',
+  menuFile: 'File',
+  menuView: 'View',
+  menuRun: 'Run',
+  menuToggleSidebar: 'Toggle Sidebar',
+  menuTogglePanel: 'Toggle Bottom Panel',
+  menuTheme: 'Switch Theme',
+  menuLocale: 'Switch Language',
+  activityExplorer: 'Explorer',
+  activityElements: 'Mod Elements',
+  activityRun: 'Run Manager',
+  activitySettings: 'Settings',
+  runManagerTitle: 'Run Manager',
+  runManagerEnvironment: 'Environment',
+  runManagerStatus: 'Status',
+  runStatusIdle: 'Idle',
+  settingsTitle: 'Settings',
+  settingsThemeLabel: 'Theme',
+  settingsLocaleLabel: 'Language',
+  settingsJdkPathLabel: 'JDK Path',
+  settingsNotDetected: 'Not detected',
+  problemsTitle: 'Problems',
+  problemsEmpty: 'No problems detected.',
+  panelToggle: 'Toggle Panel',
+  guiOverviewHeading: 'Mod Overview',
+  elementsSidebarEmpty: 'Create a project to browse elements.',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };

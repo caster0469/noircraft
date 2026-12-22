@@ -2,6 +2,9 @@ export type EditorMode = 'gui' | 'code';
 export type ThemeMode = 'dark' | 'light';
 export type TemplateId = 'blank' | 'starter-item';
 export type NewProjectTab = 'beginner' | 'pro';
+export type SidebarView = 'explorer' | 'elements' | 'run' | 'settings';
+export type BottomPanelTab = 'console' | 'problems';
+export type WorkshopSection = 'items' | 'blocks';
 
 export interface ExtensionTask {
   id: string;

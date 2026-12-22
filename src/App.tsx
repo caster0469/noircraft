@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityBar } from './components/ActivityBar';
 import { CodeEditor } from './components/CodeEditor';
-import { ConsolePanel } from './components/ConsolePanel';
+import { ConsolePanel, type ProblemEntry } from './components/ConsolePanel';
 import { FileTree } from './components/FileTree';
+import { ModElementsSidebar } from './components/ModElementsSidebar';
 import {
   NewProjectModal,
   type CreateProjectRequest,
 } from './components/NewProjectModal';
+import { RunManagerSidebar } from './components/RunManagerSidebar';
+import { SettingsSidebar } from './components/SettingsSidebar';
+import { StatusBar } from './components/StatusBar';
 import { TopBar } from './components/TopBar';
 import { translations, type Locale } from './i18n';
 import {
   createModProject,
   detectJdk,
   installJdk,
+  listModElements,
   listTargetExtensions,
   listenGradleExit,
   listenGradleLog,
@@ -23,21 +29,33 @@ import {
   writeFile,
 } from './lib/tauri';
 import type {
+  BottomPanelTab,
   EditorMode,
   ExtensionInfo,
   FileTreeNode,
   GradleLogEvent,
   JdkInfo,
   JdkInstallProgressEvent,
+  ModElementEntry,
+  ModElementKind,
+  ModElementsResult,
   ProjectMeta,
   RunStatus,
+  SidebarView,
   ThemeMode,
+  WorkshopSection,
 } from './types';
 
 export function App() {
   const [locale, setLocale] = useState<Locale>('ja');
   const [theme, setTheme] = useState<ThemeMode>('dark');
   const [mode, setMode] = useState<EditorMode>('gui');
+
+  // IDE Shell layout state
+  const [sidebarView, setSidebarView] = useState<SidebarView>('explorer');
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [bottomPanelOpen, setBottomPanelOpen] = useState<boolean>(true);
+  const [bottomPanelTab, setBottomPanelTab] = useState<BottomPanelTab>('console');
 
   const [extensions, setExtensions] = useState<ExtensionInfo[]>([]);
   const [activeExtId, setActiveExtId] = useState<string>('forge-1.20.1');
@@ -48,6 +66,16 @@ export function App() {
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [savedContent, setSavedContent] = useState<string>('');
   const [editorContent, setEditorContent] = useState<string>('');
+
+  // Shared Mod Elements state (used by both ModElementsSidebar and GuiDashboard)
+  const [elements, setElements] = useState<ModElementsResult | null>(null);
+  const [elementsLoading, setElementsLoading] = useState<boolean>(false);
+  const [elementsError, setElementsError] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<WorkshopSection>('items');
+  const [editing, setEditing] = useState<{
+    kind: ModElementKind;
+    entry: ModElementEntry | null;
+  } | null>(null);
 
   const [jdkInfo, setJdkInfo] = useState<JdkInfo | null>(null);
   const [jdkChecking, setJdkChecking] = useState<boolean>(true);
@@ -68,6 +96,39 @@ export function App() {
     [extensions, activeExtId],
   );
 
+  // Derive Problems tab entries from JDK detection and stderr logs
+  const problems = useMemo<ProblemEntry[]>(() => {
+    const list: ProblemEntry[] = [];
+    if (!jdkChecking && !jdkInfo?.found) {
+      list.push({
+        id: 'jdk-missing',
+        severity: 'warning',
+        message: t.jdkInstallMissingPrompt,
+        source: 'JDK 17',
+      });
+    }
+    logs.forEach((entry, index) => {
+      if (entry.stream === 'stderr' && entry.line.trim()) {
+        list.push({
+          id: `stderr-${index}`,
+          severity: 'error',
+          message: entry.line.trim(),
+          source: 'Console',
+        });
+      }
+    });
+    return list;
+  }, [jdkChecking, jdkInfo, logs, t.jdkInstallMissingPrompt]);
+
+  const errorCount = useMemo(
+    () => problems.filter((p) => p.severity === 'error').length,
+    [problems],
+  );
+  const warningCount = useMemo(
+    () => problems.filter((p) => p.severity === 'warning').length,
+    [problems],
+  );
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
@@ -75,6 +136,30 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  const loadElements = useCallback(async (dir: string) => {
+    setElementsLoading(true);
+    setElementsError(null);
+    try {
+      const result = await listModElements(dir);
+      setElements(result);
+    } catch (err) {
+      setElementsError(String(err));
+    } finally {
+      setElementsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!projectDir) {
+      setElements(null);
+      setEditing(null);
+      setElementsError(null);
+      return;
+    }
+    setEditing(null);
+    void loadElements(projectDir);
+  }, [projectDir, loadElements]);
 
   const checkJdk = useCallback(async (major: number) => {
     setJdkChecking(true);
@@ -244,6 +329,8 @@ export function App() {
     if (jdkInstalling) return;
     const requiredMajor = activeExtension?.javaVersion ?? 17;
     setJdkInstalling(true);
+    setBottomPanelOpen(true);
+    setBottomPanelTab('console');
     setJdkInstallProgress({
       stage: 'downloading',
       downloaded: 0,
@@ -280,6 +367,8 @@ export function App() {
 
   const handleRunClient = useCallback(async () => {
     if (!projectDir || isRunning) return;
+    setBottomPanelOpen(true);
+    setBottomPanelTab('console');
     if (!jdkInfo?.found || !jdkInfo.path) {
       setMissingJdkPrompt(true);
       setRunStatus('error');
@@ -320,6 +409,27 @@ export function App() {
     }
   }, [isRunning]);
 
+  const handleSelectSidebarView = useCallback(
+    (view: SidebarView) => {
+      if (sidebarOpen && sidebarView === view) {
+        setSidebarOpen(false);
+      } else {
+        setSidebarView(view);
+        setSidebarOpen(true);
+      }
+    },
+    [sidebarOpen, sidebarView],
+  );
+
+  const handleToggleProblems = useCallback(() => {
+    if (bottomPanelOpen && bottomPanelTab === 'problems') {
+      setBottomPanelOpen(false);
+    } else {
+      setBottomPanelTab('problems');
+      setBottomPanelOpen(true);
+    }
+  }, [bottomPanelOpen, bottomPanelTab]);
+
   return (
     <div className="app-shell">
       <TopBar
@@ -328,8 +438,31 @@ export function App() {
         mode={mode}
         onModeChange={setMode}
         onOpenNewProject={() => setModalOpen(true)}
-        onRunClient={handleRunClient}
-        onStopClient={handleStopClient}
+        onRefreshTree={() => {
+          if (projectDir) {
+            void refreshTree(projectDir);
+          }
+        }}
+        onSaveFile={() => {
+          void handleSaveFile();
+        }}
+        canSaveFile={isDirty}
+        onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
+        onToggleBottomPanel={() => setBottomPanelOpen((prev) => !prev)}
+        onRunClient={() => {
+          void handleRunClient();
+        }}
+        onStopClient={() => {
+          void handleStopClient();
+        }}
+        onRecheckJdk={() => {
+          void checkJdk(activeExtension?.javaVersion ?? 17);
+        }}
+        onInstallJdk={() => {
+          void handleInstallJdk();
+        }}
+        jdkFound={Boolean(jdkInfo?.found)}
+        jdkInstalling={jdkInstalling}
         isRunning={isRunning}
         locale={locale}
         onToggleLocale={() => setLocale((prev) => (prev === 'ja' ? 'en' : 'ja'))}
@@ -337,88 +470,199 @@ export function App() {
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
       />
 
-      <div className="workspace-main">
-        <FileTree
+      <div className="workbench">
+        <ActivityBar
           t={t}
-          root={fileTree}
-          selectedPath={selectedFile}
-          onSelectFile={handleSelectFile}
-          onRefresh={() => {
-            if (projectDir) {
-              void refreshTree(projectDir);
-            }
-          }}
+          activeView={sidebarView}
+          sidebarOpen={sidebarOpen}
+          onSelectView={handleSelectSidebarView}
         />
-        <CodeEditor
-          t={t}
-          locale={locale}
-          mode={mode}
-          projectDir={projectDir}
-          projectMeta={projectMeta}
-          activeExtension={activeExtension}
-          filePath={selectedFile}
-          content={editorContent}
-          isDirty={isDirty}
-          isRunning={isRunning}
-          onChange={setEditorContent}
-          onSave={() => {
-            void handleSaveFile();
-          }}
-          onRunClient={() => {
-            void handleRunClient();
-          }}
-          onStopClient={() => {
-            void handleStopClient();
-          }}
-          onSwitchToCode={() => setMode('code')}
-          onOpenCodeFile={(filePath) => {
-            void handleSelectFile(filePath);
-          }}
-          onElementsChanged={() => {
-            if (projectDir) {
-              void refreshTree(projectDir);
-            }
-            if (selectedFile && !isDirty) {
-              void readFile(selectedFile)
-                .then((updated) => {
-                  setSavedContent(updated);
-                  setEditorContent(updated);
-                })
-                .catch(() => {
-                  setSelectedFile(null);
-                  setSavedContent('');
-                  setEditorContent('');
-                });
-            }
-          }}
-          onLog={(stream, line) => {
-            setLogs((prev) => [...prev, { stream, line }]);
-          }}
-          onOpenNewProject={() => setModalOpen(true)}
-        />
+
+        {sidebarOpen &&
+          (sidebarView === 'explorer' ? (
+            <FileTree
+              t={t}
+              root={fileTree}
+              selectedPath={selectedFile}
+              onSelectFile={handleSelectFile}
+              onRefresh={() => {
+                if (projectDir) {
+                  void refreshTree(projectDir);
+                }
+              }}
+              onOpenNewProject={() => setModalOpen(true)}
+            />
+          ) : sidebarView === 'elements' ? (
+            <ModElementsSidebar
+              t={t}
+              hasProject={Boolean(projectDir)}
+              items={elements?.items ?? []}
+              blocks={elements?.blocks ?? []}
+              activeSection={activeSection}
+              onSelectSection={(section) => {
+                setActiveSection(section);
+                setEditing(null);
+                setMode('gui');
+              }}
+              onCreateElement={(kind) => {
+                setActiveSection(kind === 'item' ? 'items' : 'blocks');
+                setEditing({ kind, entry: null });
+                setMode('gui');
+              }}
+              onSelectElement={(entry) => {
+                setActiveSection(entry.kind === 'item' ? 'items' : 'blocks');
+                if (entry.managed) {
+                  setEditing({ kind: entry.kind, entry });
+                  setMode('gui');
+                } else {
+                  void handleSelectFile(entry.codeFilePath);
+                }
+              }}
+              onRefresh={() => {
+                if (projectDir) {
+                  void loadElements(projectDir);
+                }
+              }}
+            />
+          ) : sidebarView === 'run' ? (
+            <RunManagerSidebar
+              t={t}
+              projectDir={projectDir}
+              activeExtension={activeExtension}
+              jdkInfo={jdkInfo}
+              jdkChecking={jdkChecking}
+              jdkInstalling={jdkInstalling}
+              jdkInstallProgress={jdkInstallProgress}
+              runStatus={runStatus}
+              isRunning={isRunning}
+              onRunClient={() => {
+                void handleRunClient();
+              }}
+              onStopClient={() => {
+                void handleStopClient();
+              }}
+              onRecheckJdk={() => {
+                void checkJdk(activeExtension?.javaVersion ?? 17);
+              }}
+              onInstallJdk={() => {
+                void handleInstallJdk();
+              }}
+            />
+          ) : (
+            <SettingsSidebar
+              t={t}
+              theme={theme}
+              onSetTheme={setTheme}
+              locale={locale}
+              onSetLocale={setLocale}
+              jdkInfo={jdkInfo}
+              onRecheckJdk={() => {
+                void checkJdk(activeExtension?.javaVersion ?? 17);
+              }}
+              jdkChecking={jdkChecking}
+            />
+          ))}
+
+        <div className="editor-area">
+          <CodeEditor
+            t={t}
+            locale={locale}
+            mode={mode}
+            onModeChange={setMode}
+            projectDir={projectDir}
+            projectMeta={projectMeta}
+            activeExtension={activeExtension}
+            filePath={selectedFile}
+            content={editorContent}
+            isDirty={isDirty}
+            onChange={setEditorContent}
+            onSave={() => {
+              void handleSaveFile();
+            }}
+            onOpenCodeFile={(filePath) => {
+              void handleSelectFile(filePath);
+            }}
+            onElementsChanged={() => {
+              if (projectDir) {
+                void refreshTree(projectDir);
+              }
+              if (selectedFile && !isDirty) {
+                void readFile(selectedFile)
+                  .then((updated) => {
+                    setSavedContent(updated);
+                    setEditorContent(updated);
+                  })
+                  .catch(() => {
+                    setSelectedFile(null);
+                    setSavedContent('');
+                    setEditorContent('');
+                  });
+              }
+            }}
+            onLog={(stream, line) => {
+              setLogs((prev) => [...prev, { stream, line }]);
+            }}
+            onOpenNewProject={() => setModalOpen(true)}
+            elements={elements}
+            elementsLoading={elementsLoading}
+            elementsError={elementsError}
+            activeSection={activeSection}
+            onSelectSection={setActiveSection}
+            editing={editing}
+            onSetEditing={setEditing}
+            onReloadElements={async () => {
+              if (projectDir) {
+                await loadElements(projectDir);
+              }
+            }}
+          />
+
+          <ConsolePanel
+            t={t}
+            open={bottomPanelOpen}
+            activeTab={bottomPanelTab}
+            onSelectTab={(tab) => {
+              setBottomPanelTab(tab);
+              setBottomPanelOpen(true);
+            }}
+            onToggleOpen={() => setBottomPanelOpen((prev) => !prev)}
+            jdkInfo={jdkInfo}
+            jdkInstalling={jdkInstalling}
+            jdkInstallProgress={jdkInstallProgress}
+            missingJdkPrompt={missingJdkPrompt}
+            onDismissMissingJdkPrompt={() => setMissingJdkPrompt(false)}
+            onInstallJdk={() => {
+              void handleInstallJdk();
+            }}
+            logs={logs}
+            problems={problems}
+            onClearLogs={() => setLogs([])}
+          />
+        </div>
       </div>
 
-      <ConsolePanel
+      <StatusBar
         t={t}
+        projectDir={projectDir}
+        activeExtension={activeExtension}
         jdkInfo={jdkInfo}
         jdkChecking={jdkChecking}
-        jdkInstalling={jdkInstalling}
-        jdkInstallProgress={jdkInstallProgress}
-        missingJdkPrompt={missingJdkPrompt}
-        onDismissMissingJdkPrompt={() => setMissingJdkPrompt(false)}
-        onRecheckJdk={() => {
-          void checkJdk(activeExtension?.javaVersion ?? 17);
-        }}
-        onInstallJdk={() => {
-          void handleInstallJdk();
+        errorCount={errorCount}
+        warningCount={warningCount}
+        problemsOpen={bottomPanelOpen && bottomPanelTab === 'problems'}
+        onToggleProblems={handleToggleProblems}
+        onOpenRunManager={() => {
+          setSidebarView('run');
+          setSidebarOpen(true);
         }}
         runStatus={runStatus}
         isRunning={isRunning}
+        onRunClient={() => {
+          void handleRunClient();
+        }}
         onStopClient={() => {
           void handleStopClient();
         }}
-        logs={logs}
-        onClearLogs={() => setLogs([])}
       />
 
       <NewProjectModal

@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Locale, Translations } from '../i18n';
 import {
   deleteModElement,
-  listModElements,
   upsertModBlock,
   upsertModItem,
 } from '../lib/tauri';
@@ -14,8 +13,10 @@ import type {
   ModElementKind,
   ModElementsResult,
   ProjectMeta,
+  WorkshopSection,
 } from '../types';
 import { BlockEditorForm } from './BlockEditorForm';
+import { CloseIcon, PlusIcon, RefreshIcon } from './Icons';
 import { ItemEditorForm } from './ItemEditorForm';
 
 interface GuiDashboardProps {
@@ -24,20 +25,19 @@ interface GuiDashboardProps {
   projectDir: string;
   projectMeta: ProjectMeta | null;
   activeExtension: ExtensionInfo | null;
-  isRunning: boolean;
-  onRunClient: () => void;
-  onStopClient: () => void;
-  onSwitchToCode: () => void;
+  elements: ModElementsResult | null;
+  loading: boolean;
+  externalError: string | null;
+  activeSection: WorkshopSection;
+  onSelectSection: (section: WorkshopSection) => void;
+  editing: { kind: ModElementKind; entry: ModElementEntry | null } | null;
+  onSetEditing: (
+    next: { kind: ModElementKind; entry: ModElementEntry | null } | null,
+  ) => void;
+  onReloadElements: () => Promise<void>;
   onOpenCodeFile: (filePath: string) => void;
   onElementsChanged: () => void;
   onLog: (stream: 'stdout' | 'stderr' | 'system', line: string) => void;
-}
-
-type WorkshopSection = 'items' | 'blocks';
-
-interface EditingState {
-  kind: ModElementKind;
-  entry: ModElementEntry | null;
 }
 
 export function GuiDashboard({
@@ -46,39 +46,20 @@ export function GuiDashboard({
   projectDir,
   projectMeta,
   activeExtension,
-  isRunning,
-  onRunClient,
-  onStopClient,
-  onSwitchToCode,
+  elements,
+  loading,
+  externalError,
+  activeSection,
+  onSelectSection,
+  editing,
+  onSetEditing,
+  onReloadElements,
   onOpenCodeFile,
   onElementsChanged,
   onLog,
 }: GuiDashboardProps) {
-  const [activeSection, setActiveSection] = useState<WorkshopSection>('items');
-  const [editing, setEditing] = useState<EditingState | null>(null);
-  const [elements, setElements] = useState<ModElementsResult | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const loadElements = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await listModElements(projectDir);
-      setElements(result);
-    } catch (err) {
-      setError(String(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [projectDir]);
-
-  useEffect(() => {
-    setEditing(null);
-    setNotice(null);
-    void loadElements();
-  }, [loadElements]);
 
   const targetLabel = activeExtension
     ? `${activeExtension.name} (${activeExtension.loader} ${activeExtension.loaderVersion})`
@@ -93,29 +74,36 @@ export function GuiDashboard({
   const blocks = elements?.blocks ?? [];
   const modId = elements?.modId ?? projectMeta?.modId ?? '';
   const visibleEntries = activeSection === 'items' ? items : blocks;
+  const shownError = error ?? externalError;
 
   const handleSelectSection = (section: WorkshopSection) => {
-    setActiveSection(section);
-    setEditing(null);
+    onSelectSection(section);
+    onSetEditing(null);
     setNotice(null);
   };
 
   const handleSaveItem = async (spec: ItemSpec) => {
     const res = await upsertModItem(projectDir, spec);
-    setEditing(null);
+    onSetEditing(null);
     setNotice(t.workshopSavedHint);
-    onLog('system', `[M1-1] Saved item '${modId}:${res.id}' (${res.writtenFiles.length} files updated)`);
+    onLog(
+      'system',
+      `[M1-1] Saved item '${modId}:${res.id}' (${res.writtenFiles.length} files updated)`,
+    );
     onElementsChanged();
-    await loadElements();
+    await onReloadElements();
   };
 
   const handleSaveBlock = async (spec: BlockSpec) => {
     const res = await upsertModBlock(projectDir, spec);
-    setEditing(null);
+    onSetEditing(null);
     setNotice(t.workshopSavedHint);
-    onLog('system', `[M1-1] Saved block '${modId}:${res.id}' (${res.writtenFiles.length} files updated)`);
+    onLog(
+      'system',
+      `[M1-1] Saved block '${modId}:${res.id}' (${res.writtenFiles.length} files updated)`,
+    );
     onElementsChanged();
-    await loadElements();
+    await onReloadElements();
   };
 
   const handleDelete = async (entry: ModElementEntry) => {
@@ -131,7 +119,7 @@ export function GuiDashboard({
       setNotice(null);
       onLog('system', `[M1-1] Deleted ${entry.kind} '${modId}:${entry.id}'`);
       onElementsChanged();
-      await loadElements();
+      await onReloadElements();
     } catch (err) {
       setError(String(err));
     }
@@ -153,268 +141,222 @@ export function GuiDashboard({
   };
 
   return (
-    <main className="editor-area">
-      <div className="gui-panel">
-        <div className="gui-card">
-          <div className="gui-dashboard-header">
-            <div>
-              <h3>{t.guiDashboardTitle}</h3>
-              <p className="gui-dashboard-desc">{t.guiDashboardDesc}</p>
-            </div>
-            <div className="gui-dashboard-actions">
-              {isRunning && (
-                <button
-                  type="button"
-                  className="btn btn-danger"
-                  onClick={onStopClient}
-                >
-                  {t.stopRun}
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn btn-accent"
-                disabled={isRunning}
-                onClick={onRunClient}
-              >
-                {isRunning ? t.running : t.guiTestRunClient}
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={onSwitchToCode}
-              >
-                {t.openInCode}
-              </button>
-            </div>
+    <div className="gui-panel">
+      {/* Flat 1px-divided Mod Overview (no nested cards, no duplicate Run Client button) */}
+      <section className="gui-section">
+        <div className="gui-overview-header">
+          <div className="gui-overview-title">
+            <h2>{projectMeta?.modName || t.guiOverviewHeading}</h2>
+            {modId && <code className="inline-code">{modId}</code>}
           </div>
+          <span className="gui-overview-desc">{targetLabel}</span>
+        </div>
 
-          <div className="gui-meta-grid">
-            {projectMeta && (
-              <>
-                <div className="gui-meta-item">
-                  <div className="gui-meta-label">{t.guiModNameLabel}</div>
-                  <div className="gui-meta-value">{projectMeta.modName}</div>
-                </div>
-                <div className="gui-meta-item">
-                  <div className="gui-meta-label">{t.guiModIdLabel}</div>
-                  <div className="gui-meta-value">{modId}</div>
-                </div>
-                <div className="gui-meta-item">
-                  <div className="gui-meta-label">{t.guiVersionLabel}</div>
-                  <div className="gui-meta-value">{projectMeta.modVersion}</div>
-                </div>
-                <div className="gui-meta-item">
-                  <div className="gui-meta-label">{t.guiTemplateLabel}</div>
-                  <div className="gui-meta-value">{templateLabel}</div>
-                </div>
-              </>
-            )}
-            <div className="gui-meta-item">
-              <div className="gui-meta-label">{t.guiTargetLabel}</div>
-              <div className="gui-meta-value">{targetLabel}</div>
-            </div>
-            <div className="gui-meta-item gui-meta-item-wide">
-              <div className="gui-meta-label">{t.guiModDirLabel}</div>
-              <div className="gui-meta-value" title={projectDir}>
-                {projectDir}
+        <div className="gui-meta-strip">
+          {projectMeta && (
+            <>
+              <div className="gui-meta-cell">
+                <div className="gui-meta-label">{t.guiModNameLabel}</div>
+                <div className="gui-meta-value">{projectMeta.modName}</div>
               </div>
+              <div className="gui-meta-cell">
+                <div className="gui-meta-label">{t.guiModIdLabel}</div>
+                <div className="gui-meta-value">{modId}</div>
+              </div>
+              <div className="gui-meta-cell">
+                <div className="gui-meta-label">{t.guiVersionLabel}</div>
+                <div className="gui-meta-value">{projectMeta.modVersion}</div>
+              </div>
+              <div className="gui-meta-cell">
+                <div className="gui-meta-label">{t.guiTemplateLabel}</div>
+                <div className="gui-meta-value">{templateLabel}</div>
+              </div>
+            </>
+          )}
+          <div className="gui-meta-cell gui-meta-cell-wide">
+            <div className="gui-meta-label">{t.guiModDirLabel}</div>
+            <div className="gui-meta-value" title={projectDir}>
+              {projectDir}
             </div>
           </div>
         </div>
+      </section>
 
-        <div className="gui-card">
-          <h3>{t.guiEntriesTitle}</h3>
-          <div className="gui-entry-grid">
-            <button
-              type="button"
-              className={`gui-entry-card gui-entry-card-interactive ${activeSection === 'items' ? 'active' : ''}`}
-              onClick={() => handleSelectSection('items')}
-            >
-              <div className="gui-entry-head">
-                <span className="gui-entry-title">{t.guiItemsTitle}</span>
-                <span className="milestone-badge">
-                  {items.length} {t.guiItemCount}
-                </span>
-              </div>
-              <p className="gui-entry-desc">{t.guiItemsDesc}</p>
-            </button>
-
-            <button
-              type="button"
-              className={`gui-entry-card gui-entry-card-interactive ${activeSection === 'blocks' ? 'active' : ''}`}
-              onClick={() => handleSelectSection('blocks')}
-            >
-              <div className="gui-entry-head">
-                <span className="gui-entry-title">{t.guiBlocksTitle}</span>
-                <span className="milestone-badge">
-                  {blocks.length} {t.guiBlockCount}
-                </span>
-              </div>
-              <p className="gui-entry-desc">{t.guiBlocksDesc}</p>
-            </button>
-
-            <div className="gui-entry-card" aria-disabled="true">
-              <div className="gui-entry-head">
-                <span className="gui-entry-title">{t.guiRecipesTitle}</span>
-                <span className="milestone-badge milestone-badge-muted">
-                  {t.guiEntryM12Badge}
-                </span>
-              </div>
-              <p className="gui-entry-desc">{t.guiRecipesDesc}</p>
-            </div>
-          </div>
+      {/* Flat Mod Content Tab Strip */}
+      <div className="gui-subtabs">
+        <div className="gui-subtab-list" role="tablist" aria-label={t.guiEntriesTitle}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'items'}
+            className={`gui-subtab ${activeSection === 'items' ? 'active' : ''}`}
+            onClick={() => handleSelectSection('items')}
+          >
+            <span>{t.guiItemsTitle}</span>
+            <span className="gui-count-badge">{items.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'blocks'}
+            className={`gui-subtab ${activeSection === 'blocks' ? 'active' : ''}`}
+            onClick={() => handleSelectSection('blocks')}
+          >
+            <span>{t.guiBlocksTitle}</span>
+            <span className="gui-count-badge">{blocks.length}</span>
+          </button>
+          <button type="button" className="gui-subtab" disabled>
+            <span>{t.guiRecipesTitle}</span>
+            <span className="gui-count-badge">{t.guiEntryM12Badge}</span>
+          </button>
         </div>
 
-        {notice && (
-          <div className="workshop-notice">
-            <span>{notice}</span>
+        {!editing && (
+          <div className="gui-subtab-actions">
             <button
               type="button"
-              className="btn btn-ghost btn-compact"
-              onClick={() => setNotice(null)}
+              className="icon-button"
+              disabled={loading}
+              title={t.workshopRefresh}
+              aria-label={t.workshopRefresh}
+              onClick={() => {
+                void onReloadElements();
+              }}
             >
-              {t.dismiss}
+              <RefreshIcon size={13} />
             </button>
-          </div>
-        )}
-
-        {error && <div className="form-error">{error}</div>}
-
-        {editing ? (
-          editing.kind === 'item' ? (
-            <ItemEditorForm
-              t={t}
-              locale={locale}
-              initial={editing.entry}
-              onCancel={() => setEditing(null)}
-              onSave={handleSaveItem}
-            />
-          ) : (
-            <BlockEditorForm
-              t={t}
-              locale={locale}
-              initial={editing.entry}
-              onCancel={() => setEditing(null)}
-              onSave={handleSaveBlock}
-            />
-          )
-        ) : (
-          <div className="gui-card">
-            <div className="workshop-list-header">
-              <h3>
-                {activeSection === 'items'
-                  ? t.workshopItemsHeading
-                  : t.workshopBlocksHeading}
-              </h3>
-              <div className="workshop-list-actions">
-                <button
-                  type="button"
-                  className="btn btn-compact"
-                  disabled={loading}
-                  onClick={() => {
-                    void loadElements();
-                  }}
-                >
-                  {t.workshopRefresh}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-accent btn-compact"
-                  onClick={() => {
-                    setNotice(null);
-                    setEditing({ kind: activeSection === 'items' ? 'item' : 'block', entry: null });
-                  }}
-                >
-                  + {activeSection === 'items' ? t.workshopNewItem : t.workshopNewBlock}
-                </button>
-              </div>
-            </div>
-
-            {loading && !elements ? (
-              <div className="workshop-empty">{t.workshopLoading}</div>
-            ) : visibleEntries.length === 0 ? (
-              <div className="workshop-empty">
-                {activeSection === 'items' ? t.workshopNoItems : t.workshopNoBlocks}
-              </div>
-            ) : (
-              <div className="workshop-list">
-                {visibleEntries.map((entry) => (
-                  <div key={`${entry.kind}:${entry.id}`} className="workshop-row">
-                    <div className="workshop-thumb">
-                      {entry.textureDataUrl ? (
-                        <img
-                          src={entry.textureDataUrl}
-                          alt={entry.id}
-                          className="workshop-thumb-img"
-                        />
-                      ) : (
-                        <span className="workshop-thumb-fallback">
-                          {entry.kind === 'block' ? 'BLK' : 'ITM'}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="workshop-row-main">
-                      <div className="workshop-row-title">
-                        <span>{entry.nameJa || entry.nameEn || entry.id}</span>
-                        {entry.nameJa && entry.nameEn && entry.nameJa !== entry.nameEn && (
-                          <span className="workshop-row-en">/ {entry.nameEn}</span>
-                        )}
-                        {!entry.managed && (
-                          <span className="milestone-badge milestone-badge-muted">
-                            {t.workshopCustomBadge}
-                          </span>
-                        )}
-                      </div>
-                      <div className="workshop-row-meta">
-                        <code className="inline-code">
-                          {modId ? `${modId}:${entry.id}` : entry.id}
-                        </code>
-                        <span>{renderElementSubtitle(entry)}</span>
-                        {entry.creativeTab !== 'NONE' && (
-                          <span>{entry.creativeTab}</span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="workshop-row-actions">
-                      <button
-                        type="button"
-                        className="btn btn-compact"
-                        disabled={!entry.managed}
-                        onClick={() => {
-                          setNotice(null);
-                          setEditing({ kind: entry.kind, entry });
-                        }}
-                      >
-                        {t.workshopEdit}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-compact"
-                        onClick={() => onOpenCodeFile(entry.codeFilePath)}
-                      >
-                        {t.openInCode}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-compact"
-                        disabled={!entry.managed}
-                        onClick={() => {
-                          void handleDelete(entry);
-                        }}
-                      >
-                        {t.workshopDelete}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            <button
+              type="button"
+              className="btn btn-primary btn-compact"
+              onClick={() => {
+                setNotice(null);
+                onSetEditing({
+                  kind: activeSection === 'items' ? 'item' : 'block',
+                  entry: null,
+                });
+              }}
+            >
+              <PlusIcon size={12} />
+              <span>
+                {activeSection === 'items' ? t.workshopNewItem : t.workshopNewBlock}
+              </span>
+            </button>
           </div>
         )}
       </div>
-    </main>
+
+      {notice && (
+        <div className="workshop-notice">
+          <span>{notice}</span>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => setNotice(null)}
+            aria-label={t.dismiss}
+            title={t.dismiss}
+          >
+            <CloseIcon size={12} />
+          </button>
+        </div>
+      )}
+
+      {shownError && <div className="form-error">{shownError}</div>}
+
+      {editing ? (
+        editing.kind === 'item' ? (
+          <ItemEditorForm
+            t={t}
+            locale={locale}
+            initial={editing.entry}
+            onCancel={() => onSetEditing(null)}
+            onSave={handleSaveItem}
+          />
+        ) : (
+          <BlockEditorForm
+            t={t}
+            locale={locale}
+            initial={editing.entry}
+            onCancel={() => onSetEditing(null)}
+            onSave={handleSaveBlock}
+          />
+        )
+      ) : loading && !elements ? (
+        <div className="workshop-empty">{t.workshopLoading}</div>
+      ) : visibleEntries.length === 0 ? (
+        <div className="workshop-empty">
+          {activeSection === 'items' ? t.workshopNoItems : t.workshopNoBlocks}
+        </div>
+      ) : (
+        <div className="workshop-list">
+          {visibleEntries.map((entry) => (
+            <div key={`${entry.kind}:${entry.id}`} className="workshop-row">
+              <div className="workshop-thumb">
+                {entry.textureDataUrl ? (
+                  <img
+                    src={entry.textureDataUrl}
+                    alt={entry.id}
+                    className="workshop-thumb-img"
+                  />
+                ) : (
+                  <span className="workshop-thumb-fallback">
+                    {entry.kind === 'block' ? 'BLK' : 'ITM'}
+                  </span>
+                )}
+              </div>
+
+              <div className="workshop-row-main">
+                <div className="workshop-row-title">
+                  <span>{entry.nameJa || entry.nameEn || entry.id}</span>
+                  {entry.nameJa && entry.nameEn && entry.nameJa !== entry.nameEn && (
+                    <span className="workshop-row-en">{entry.nameEn}</span>
+                  )}
+                  {!entry.managed && (
+                    <span className="flat-tag">{t.workshopCustomBadge}</span>
+                  )}
+                </div>
+                <div className="workshop-row-meta">
+                  <code className="inline-code">
+                    {modId ? `${modId}:${entry.id}` : entry.id}
+                  </code>
+                  <span>{renderElementSubtitle(entry)}</span>
+                  {entry.creativeTab !== 'NONE' && <span>{entry.creativeTab}</span>}
+                </div>
+              </div>
+
+              <div className="workshop-row-actions">
+                <button
+                  type="button"
+                  className="btn btn-compact"
+                  disabled={!entry.managed}
+                  onClick={() => {
+                    setNotice(null);
+                    onSetEditing({ kind: entry.kind, entry });
+                  }}
+                >
+                  {t.workshopEdit}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-compact"
+                  onClick={() => onOpenCodeFile(entry.codeFilePath)}
+                >
+                  {t.openInCode}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-compact"
+                  disabled={!entry.managed}
+                  onClick={() => {
+                    void handleDelete(entry);
+                  }}
+                >
+                  {t.workshopDelete}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

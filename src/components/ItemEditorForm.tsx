@@ -163,7 +163,7 @@ export function ItemEditorForm({
   };
 
   return (
-    <form className="gui-card workshop-form" onSubmit={handleSubmit}>
+    <form className="workshop-form" onSubmit={handleSubmit}>
       <div className="workshop-form-header">
         <h3>{isEditing ? t.editorEditItemTitle : t.editorNewItemTitle}</h3>
         <button type="button" className="btn btn-compact" onClick={onCancel}>
