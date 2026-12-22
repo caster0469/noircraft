@@ -47,6 +47,11 @@ export interface Translations {
   jdkReady: string;
   jdkMissing: string;
   recheckJdk: string;
+  installJdk: string;
+  jdkInstallingDownloading: string;
+  jdkInstallingExtracting: string;
+  jdkInstallMissingPrompt: string;
+  dismiss: string;
   modalTitle: string;
   tabBeginner: string;
   tabPro: string;
@@ -125,6 +130,11 @@ const ja: Translations = {
   jdkReady: 'JDK 17',
   jdkMissing: 'JDK 17 未検出',
   recheckJdk: '再検出',
+  installJdk: 'JDK 17を自動インストール',
+  jdkInstallingDownloading: 'ダウンロード中',
+  jdkInstallingExtracting: '展開中...',
+  jdkInstallMissingPrompt: 'JDK 17 が見つかりません。Run Client を実行するには JDK 17 をインストールしてください。',
+  dismiss: '閉じる',
   modalTitle: '新規 Mod プロジェクト',
   tabBeginner: 'Beginner',
   tabPro: 'Pro',
@@ -203,6 +213,11 @@ const en: Translations = {
   jdkReady: 'JDK 17',
   jdkMissing: 'JDK 17 Missing',
   recheckJdk: 'Recheck',
+  installJdk: 'Auto-install JDK 17',
+  jdkInstallingDownloading: 'Downloading',
+  jdkInstallingExtracting: 'Extracting...',
+  jdkInstallMissingPrompt: 'JDK 17 is missing. Install JDK 17 to launch Run Client.',
+  dismiss: 'Dismiss',
   modalTitle: 'New Mod Project',
   tabBeginner: 'Beginner',
   tabPro: 'Pro',

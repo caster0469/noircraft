@@ -487,6 +487,65 @@ button {
   background: var(--danger);
 }
 
+.btn-compact {
+  padding: 2px 9px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.jdk-install-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.jdk-progress-track {
+  width: 56px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg-root);
+  overflow: hidden;
+}
+
+.jdk-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.15s ease;
+}
+
+.missing-jdk-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  background: rgba(245, 158, 11, 0.1);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.missing-jdk-text {
+  color: var(--warning);
+}
+
+.missing-jdk-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .console-body {
   flex: 1;
   overflow-y: auto;

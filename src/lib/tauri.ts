@@ -8,6 +8,7 @@ import type {
   GradleLogEvent,
   GradleTaskResult,
   JdkInfo,
+  JdkInstallProgressEvent,
   ProjectCreatedResult,
   TemplateId,
 } from '../types';
@@ -35,6 +36,10 @@ export function createModProject(params: {
 
 export function detectJdk(requiredMajor: number): Promise<JdkInfo> {
   return invoke<JdkInfo>('detect_jdk', { requiredMajor });
+}
+
+export function installJdk(requiredMajor: number): Promise<JdkInfo> {
+  return invoke<JdkInfo>('install_jdk', { requiredMajor });
 }
 
 export function runGradleTask(params: {
@@ -76,4 +81,12 @@ export function listenGradleExit(
   handler: (event: GradleExitEvent) => void,
 ): Promise<UnlistenFn> {
   return listen<GradleExitEvent>('gradle-exit', (e) => handler(e.payload));
+}
+
+export function listenJdkInstallProgress(
+  handler: (event: JdkInstallProgressEvent) => void,
+): Promise<UnlistenFn> {
+  return listen<JdkInstallProgressEvent>('jdk-install-progress', (e) =>
+    handler(e.payload),
+  );
 }

@@ -11,9 +11,11 @@ import { translations, type Locale } from './i18n';
 import {
   createModProject,
   detectJdk,
+  installJdk,
   listTargetExtensions,
   listenGradleExit,
   listenGradleLog,
+  listenJdkInstallProgress,
   readDirTree,
   readFile,
   runGradleTask,
@@ -26,6 +28,7 @@ import type {
   FileTreeNode,
   GradleLogEvent,
   JdkInfo,
+  JdkInstallProgressEvent,
   ProjectMeta,
   RunStatus,
   ThemeMode,
@@ -48,6 +51,10 @@ export function App() {
 
   const [jdkInfo, setJdkInfo] = useState<JdkInfo | null>(null);
   const [jdkChecking, setJdkChecking] = useState<boolean>(true);
+  const [jdkInstalling, setJdkInstalling] = useState<boolean>(false);
+  const [jdkInstallProgress, setJdkInstallProgress] =
+    useState<JdkInstallProgressEvent | null>(null);
+  const [missingJdkPrompt, setMissingJdkPrompt] = useState<boolean>(false);
   const [logs, setLogs] = useState<GradleLogEvent[]>([]);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [runStatus, setRunStatus] = useState<RunStatus>('idle');
@@ -74,6 +81,9 @@ export function App() {
     try {
       const info = await detectJdk(major);
       setJdkInfo(info);
+      if (info.found) {
+        setMissingJdkPrompt(false);
+      }
     } catch (err) {
       setJdkInfo({ found: false, version: null, path: null });
       setLogs((prev) => [
@@ -108,6 +118,7 @@ export function App() {
   useEffect(() => {
     let unlistenLog: (() => void) | undefined;
     let unlistenExit: (() => void) | undefined;
+    let unlistenJdkProgress: (() => void) | undefined;
 
     listenGradleLog((event) => {
       setLogs((prev) => [...prev, event]);
@@ -140,9 +151,16 @@ export function App() {
       unlistenExit = fn;
     });
 
+    listenJdkInstallProgress((event) => {
+      setJdkInstallProgress(event);
+    }).then((fn) => {
+      unlistenJdkProgress = fn;
+    });
+
     return () => {
       unlistenLog?.();
       unlistenExit?.();
+      unlistenJdkProgress?.();
     };
   }, []);
 
@@ -222,9 +240,48 @@ export function App() {
     [refreshTree],
   );
 
+  const handleInstallJdk = useCallback(async () => {
+    if (jdkInstalling) return;
+    const requiredMajor = activeExtension?.javaVersion ?? 17;
+    setJdkInstalling(true);
+    setJdkInstallProgress({
+      stage: 'downloading',
+      downloaded: 0,
+      total: null,
+      percent: 0,
+      message: '',
+    });
+    setLogs((prev) => [
+      ...prev,
+      { stream: 'system', line: `Installing Temurin JDK ${requiredMajor}...` },
+    ]);
+    try {
+      const installed = await installJdk(requiredMajor);
+      setLogs((prev) => [
+        ...prev,
+        {
+          stream: 'system',
+          line: `Installed Temurin JDK ${installed.version ?? requiredMajor} at ${installed.path ?? ''}`,
+        },
+      ]);
+      setMissingJdkPrompt(false);
+      setRunStatus((prev) => (prev === 'error' ? 'idle' : prev));
+      await checkJdk(requiredMajor);
+    } catch (err) {
+      setLogs((prev) => [
+        ...prev,
+        { stream: 'stderr', line: `JDK installation failed: ${String(err)}` },
+      ]);
+    } finally {
+      setJdkInstalling(false);
+      setJdkInstallProgress(null);
+    }
+  }, [jdkInstalling, activeExtension, checkJdk]);
+
   const handleRunClient = useCallback(async () => {
     if (!projectDir || isRunning) return;
     if (!jdkInfo?.found || !jdkInfo.path) {
+      setMissingJdkPrompt(true);
       setRunStatus('error');
       setLogs((prev) => [
         ...prev,
@@ -321,8 +378,15 @@ export function App() {
         t={t}
         jdkInfo={jdkInfo}
         jdkChecking={jdkChecking}
+        jdkInstalling={jdkInstalling}
+        jdkInstallProgress={jdkInstallProgress}
+        missingJdkPrompt={missingJdkPrompt}
+        onDismissMissingJdkPrompt={() => setMissingJdkPrompt(false)}
         onRecheckJdk={() => {
           void checkJdk(activeExtension?.javaVersion ?? 17);
+        }}
+        onInstallJdk={() => {
+          void handleInstallJdk();
         }}
         runStatus={runStatus}
         isRunning={isRunning}
