@@ -1,62 +1,67 @@
 import { useEffect, useRef } from 'react';
 import type { Translations } from '../i18n';
 import type {
+  BottomPanelTab,
   GradleLogEvent,
   JdkInfo,
   JdkInstallProgressEvent,
-  RunStatus,
 } from '../types';
+import {
+  AlertCircleIcon,
+  AlertTriangleIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  CloseIcon,
+  TerminalIcon,
+} from './Icons';
+
+export interface ProblemEntry {
+  id: string;
+  severity: 'error' | 'warning';
+  message: string;
+  source: string;
+}
 
 interface ConsolePanelProps {
   t: Translations;
+  open: boolean;
+  activeTab: BottomPanelTab;
+  onSelectTab: (tab: BottomPanelTab) => void;
+  onToggleOpen: () => void;
   jdkInfo: JdkInfo | null;
-  jdkChecking: boolean;
   jdkInstalling: boolean;
   jdkInstallProgress: JdkInstallProgressEvent | null;
   missingJdkPrompt: boolean;
   onDismissMissingJdkPrompt: () => void;
-  onRecheckJdk: () => void;
   onInstallJdk: () => void;
-  runStatus: RunStatus;
-  isRunning: boolean;
-  onStopClient: () => void;
   logs: GradleLogEvent[];
+  problems: ProblemEntry[];
   onClearLogs: () => void;
 }
 
 export function ConsolePanel({
   t,
+  open,
+  activeTab,
+  onSelectTab,
+  onToggleOpen,
   jdkInfo,
-  jdkChecking,
   jdkInstalling,
   jdkInstallProgress,
   missingJdkPrompt,
   onDismissMissingJdkPrompt,
-  onRecheckJdk,
   onInstallJdk,
-  runStatus,
-  isRunning,
-  onStopClient,
   logs,
+  problems,
   onClearLogs,
 }: ConsolePanelProps) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'auto' });
-  }, [logs]);
-
-  const badgeClass = jdkChecking
-    ? 'jdk-badge'
-    : jdkInfo?.found
-      ? 'jdk-badge ok'
-      : 'jdk-badge missing';
-
-  const badgeLabel = jdkChecking
-    ? t.jdkChecking
-    : jdkInfo?.found
-      ? `${t.jdkReady} (${jdkInfo.version ?? '17'})`
-      : t.jdkMissing;
+    if (open && activeTab === 'console') {
+      bottomRef.current?.scrollIntoView({ behavior: 'auto' });
+    }
+  }, [logs, open, activeTab]);
 
   const installProgressLabel = jdkInstallProgress
     ? jdkInstallProgress.stage === 'extracting'
@@ -66,94 +71,66 @@ export function ConsolePanel({
         : t.jdkInstallingDownloading
     : t.jdkInstallingDownloading;
 
-  const runStatusLabel =
-    runStatus === 'preparing'
-      ? t.statusPreparing
-      : runStatus === 'running'
-        ? t.statusRunning
-        : runStatus === 'error'
-          ? t.statusError
-          : null;
-
-  const showInstallControls = !jdkChecking && !jdkInfo?.found;
+  const handleTabClick = (tab: BottomPanelTab) => {
+    if (open && activeTab === tab) {
+      onToggleOpen();
+    } else {
+      onSelectTab(tab);
+    }
+  };
 
   return (
-    <section className="console-panel">
-      <div className="panel-header">
-        <div className="console-header-left">
+    <section className={`bottom-panel ${open ? 'open' : ''}`}>
+      <div className="bottom-views" role="group" aria-label={t.panelToggle}>
+        <button
+          type="button"
+          className="bottom-tab"
+          aria-pressed={open && activeTab === 'console'}
+          onClick={() => handleTabClick('console')}
+        >
+          <TerminalIcon size={12} />
           <span>{t.consoleTitle}</span>
-          <span
-            className={badgeClass}
-            title={jdkInfo?.path ?? undefined}
-          >
-            <span className="status-dot" />
-            <span>{badgeLabel}</span>
+        </button>
+        <button
+          type="button"
+          className="bottom-tab"
+          aria-pressed={open && activeTab === 'problems'}
+          onClick={() => handleTabClick('problems')}
+        >
+          <AlertTriangleIcon size={12} />
+          <span>
+            {problems.length > 0
+              ? `${t.problemsTitle} (${problems.length})`
+              : t.problemsTitle}
           </span>
-          {showInstallControls &&
-            (jdkInstalling ? (
-              <span className="jdk-install-progress">
-                <span>{installProgressLabel}</span>
-                {jdkInstallProgress?.stage === 'downloading' &&
-                  jdkInstallProgress.percent !== null && (
-                    <span className="jdk-progress-track">
-                      <span
-                        className="jdk-progress-fill"
-                        style={{ width: `${jdkInstallProgress.percent}%` }}
-                      />
-                    </span>
-                  )}
-              </span>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-accent btn-compact"
-                onClick={onInstallJdk}
-                style={{ textTransform: 'none', letterSpacing: 0 }}
-              >
-                {t.installJdk}
-              </button>
-            ))}
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={onRecheckJdk}
-            disabled={jdkChecking || jdkInstalling}
-            style={{ textTransform: 'none', letterSpacing: 0 }}
-          >
-            {t.recheckJdk}
-          </button>
-          {runStatusLabel && (
-            <span className={`run-status-badge ${runStatus}`}>
-              <span className="status-dot" />
-              <span>{runStatusLabel}</span>
-            </span>
-          )}
-        </div>
-        <div className="console-header-right">
-          {isRunning && (
+        </button>
+
+        <div className="bottom-actions">
+          {open && activeTab === 'console' && (
             <button
               type="button"
-              className="btn btn-danger"
-              onClick={onStopClient}
-              style={{ textTransform: 'none', letterSpacing: 0 }}
+              className="btn-ghost"
+              onClick={onClearLogs}
+              title={t.clearLogs}
             >
-              {t.stopRun}
+              {t.clearLogs}
             </button>
           )}
           <button
             type="button"
-            className="btn-ghost"
-            onClick={onClearLogs}
-            style={{ textTransform: 'none', letterSpacing: 0 }}
+            className="icon-button"
+            onClick={onToggleOpen}
+            title={t.panelToggle}
+            aria-label={t.panelToggle}
           >
-            {t.clearLogs}
+            {open ? <ChevronDownIcon size={13} /> : <ChevronUpIcon size={13} />}
           </button>
         </div>
       </div>
 
-      {missingJdkPrompt && !jdkInfo?.found && (
+      {open && missingJdkPrompt && !jdkInfo?.found && (
         <div className="missing-jdk-banner" role="alert">
-          <span className="missing-jdk-text">{t.jdkInstallMissingPrompt}</span>
+          <span>{t.jdkInstallMissingPrompt}</span>
           <div className="missing-jdk-actions">
             {jdkInstalling ? (
               <span className="jdk-install-progress">
@@ -162,7 +139,7 @@ export function ConsolePanel({
             ) : (
               <button
                 type="button"
-                className="btn btn-accent btn-compact"
+                className="btn btn-compact"
                 onClick={onInstallJdk}
               >
                 {t.installJdk}
@@ -170,23 +147,56 @@ export function ConsolePanel({
             )}
             <button
               type="button"
-              className="btn-ghost"
+              className="icon-button"
               onClick={onDismissMissingJdkPrompt}
+              aria-label={t.dismiss}
+              title={t.dismiss}
             >
-              {t.dismiss}
+              <CloseIcon size={12} />
             </button>
           </div>
         </div>
       )}
 
-      <div className="console-body">
-        {logs.map((entry, idx) => (
-          <div key={idx} className={`console-line ${entry.stream}`}>
-            {entry.line}
-          </div>
-        ))}
-        <div ref={bottomRef} />
-      </div>
+      {open && activeTab === 'console' && (
+        <div className="console-body">
+          {logs.map((entry, idx) => (
+            <div key={idx} className={`console-line ${entry.stream}`}>
+              {entry.line}
+            </div>
+          ))}
+          <div ref={bottomRef} />
+        </div>
+      )}
+
+      {open && activeTab === 'problems' && (
+        <div className="console-body" style={{ padding: 0 }}>
+          {problems.length === 0 ? (
+            <div className="problems-empty">{t.problemsEmpty}</div>
+          ) : (
+            <ul className="problems-list">
+              {problems.map((problem) => (
+                <li
+                  key={problem.id}
+                  className={`problem-item is-${problem.severity}`}
+                >
+                  <span className="problem-icon">
+                    {problem.severity === 'error' ? (
+                      <AlertCircleIcon size={13} />
+                    ) : (
+                      <AlertTriangleIcon size={13} />
+                    )}
+                  </span>
+                  <span className="problem-message" title={problem.message}>
+                    {problem.message}
+                  </span>
+                  <span className="problem-source">{problem.source}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </section>
   );
 }
