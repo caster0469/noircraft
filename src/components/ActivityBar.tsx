@@ -27,23 +27,23 @@ export function ActivityBar({
       <button
         type="button"
         className="activity-btn"
-        aria-label={t.activityExplorer}
-        aria-pressed={isSelected('explorer')}
-        title={t.activityExplorer}
-        onClick={() => onSelectView('explorer')}
-      >
-        <ExplorerIcon size={17} />
-      </button>
-
-      <button
-        type="button"
-        className="activity-btn"
         aria-label={t.activityElements}
         aria-pressed={isSelected('elements')}
         title={t.activityElements}
         onClick={() => onSelectView('elements')}
       >
         <ElementsIcon size={17} />
+      </button>
+
+      <button
+        type="button"
+        className="activity-btn"
+        aria-label={t.activityExplorer}
+        aria-pressed={isSelected('explorer')}
+        title={t.activityExplorer}
+        onClick={() => onSelectView('explorer')}
+      >
+        <ExplorerIcon size={17} />
       </button>
 
       <button

@@ -1,15 +1,26 @@
+import { useState } from 'react';
 import type { Translations } from '../i18n';
-import type { ModElementEntry, WorkshopSection } from '../types';
-import { ElementsIcon, PlusIcon, RefreshIcon } from './Icons';
+import type { ModElementEntry, ModElementKind } from '../types';
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ElementsIcon,
+  ItemGemIcon,
+  PlusIcon,
+  RecipeIcon,
+  RefreshIcon,
+  ScreenIcon,
+} from './Icons';
+
+type SectionKey = 'items' | 'blocks' | 'recipes' | 'screens';
 
 interface ModElementsSidebarProps {
   t: Translations;
   hasProject: boolean;
   items: ModElementEntry[];
   blocks: ModElementEntry[];
-  activeSection: WorkshopSection;
-  onSelectSection: (section: WorkshopSection) => void;
-  onCreateElement: (kind: 'item' | 'block') => void;
+  selectedKey: string | null;
+  onCreateElement: (kind: ModElementKind) => void;
   onSelectElement: (entry: ModElementEntry) => void;
   onRefresh: () => void;
 }
@@ -19,27 +30,69 @@ export function ModElementsSidebar({
   hasProject,
   items,
   blocks,
-  activeSection,
-  onSelectSection,
+  selectedKey,
   onCreateElement,
   onSelectElement,
   onRefresh,
 }: ModElementsSidebarProps) {
+  const [expanded, setExpanded] = useState<Record<SectionKey, boolean>>({
+    items: true,
+    blocks: true,
+    recipes: false,
+    screens: false,
+  });
+
+  const toggleSection = (key: SectionKey) => {
+    setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleCreate = (kind: ModElementKind) => {
+    const key: SectionKey = kind === 'item' ? 'items' : 'blocks';
+    setExpanded((prev) => ({ ...prev, [key]: true }));
+    onCreateElement(kind);
+  };
+
+  const renderElementRow = (entry: ModElementEntry) => {
+    const key = `${entry.kind}:${entry.id}`;
+    const isActive = selectedKey === key;
+    const displayName = entry.nameJa || entry.nameEn || entry.id;
+    return (
+      <button
+        key={key}
+        type="button"
+        className={`element-row ${isActive ? 'active' : ''}`}
+        onClick={() => onSelectElement(entry)}
+        title={`${displayName} (${entry.id})`}
+        aria-current={isActive ? 'true' : undefined}
+      >
+        <span className="element-thumb-wrap">
+          {entry.textureDataUrl ? (
+            <img
+              src={entry.textureDataUrl}
+              alt=""
+              className="element-thumb"
+            />
+          ) : (
+            <span className="element-thumb-fallback" aria-hidden="true">
+              {entry.kind === 'block' ? 'B' : 'I'}
+            </span>
+          )}
+        </span>
+        <span className="element-row-label">{displayName}</span>
+        {!entry.managed && (
+          <span className="element-row-tag">{t.workshopCustomBadge}</span>
+        )}
+        <span className="element-row-id">{entry.id}</span>
+      </button>
+    );
+  };
+
   return (
     <aside className="sidebar">
       <div className="sidebar-heading">
         <h2>{t.activityElements}</h2>
         {hasProject && (
           <div className="sidebar-tools">
-            <button
-              type="button"
-              className="icon-button"
-              title={activeSection === 'items' ? t.workshopNewItem : t.workshopNewBlock}
-              aria-label={activeSection === 'items' ? t.workshopNewItem : t.workshopNewBlock}
-              onClick={() => onCreateElement(activeSection === 'items' ? 'item' : 'block')}
-            >
-              <PlusIcon size={14} />
-            </button>
             <button
               type="button"
               className="icon-button"
@@ -59,82 +112,164 @@ export function ModElementsSidebar({
         </div>
       ) : (
         <div className="sidebar-body">
-          <div className="sidebar-list">
-            <button
-              type="button"
-              className={`sidebar-row ${activeSection === 'items' ? 'active' : ''}`}
-              onClick={() => onSelectSection('items')}
-            >
-              <span className="sidebar-row-left">
-                <ElementsIcon size={13} />
-                <span className="sidebar-row-label">{t.guiItemsTitle}</span>
-              </span>
-              <span className="sidebar-row-count">{items.length}</span>
-            </button>
-            {activeSection === 'items' &&
-              items.map((item) => (
-                <button
-                  key={`item:${item.id}`}
-                  type="button"
-                  className="sidebar-subrow"
-                  onClick={() => onSelectElement(item)}
-                  title={item.id}
-                >
-                  {item.textureDataUrl && (
-                    <img
-                      src={item.textureDataUrl}
-                      alt=""
-                      className="sidebar-subrow-thumb"
-                    />
+          {/* Items */}
+          <div className="element-section">
+            <div className="element-section-head">
+              <button
+                type="button"
+                className="element-section-toggle"
+                aria-expanded={expanded.items}
+                onClick={() => toggleSection('items')}
+              >
+                <span className="tree-caret">
+                  {expanded.items ? (
+                    <ChevronDownIcon size={12} />
+                  ) : (
+                    <ChevronRightIcon size={12} />
                   )}
-                  <span className="tree-label">
-                    {item.nameJa || item.nameEn || item.id}
-                  </span>
-                  <span className="sidebar-subrow-id">{item.id}</span>
-                </button>
-              ))}
+                </span>
+                <ItemGemIcon size={13} />
+                <span className="element-section-label">{t.guiItemsTitle}</span>
+                <span className="element-section-count">{items.length}</span>
+              </button>
+              <button
+                type="button"
+                className="icon-button element-add-btn"
+                title={t.workshopNewItem}
+                aria-label={t.workshopNewItem}
+                onClick={() => handleCreate('item')}
+              >
+                <PlusIcon size={13} />
+              </button>
+            </div>
+            {expanded.items && (
+              <div className="element-section-body">
+                {items.length === 0 ? (
+                  <div className="element-section-empty">
+                    {t.modElementsEmptySection}
+                  </div>
+                ) : (
+                  items.map(renderElementRow)
+                )}
+              </div>
+            )}
+          </div>
 
-            <button
-              type="button"
-              className={`sidebar-row ${activeSection === 'blocks' ? 'active' : ''}`}
-              onClick={() => onSelectSection('blocks')}
-            >
-              <span className="sidebar-row-left">
-                <ElementsIcon size={13} />
-                <span className="sidebar-row-label">{t.guiBlocksTitle}</span>
-              </span>
-              <span className="sidebar-row-count">{blocks.length}</span>
-            </button>
-            {activeSection === 'blocks' &&
-              blocks.map((block) => (
-                <button
-                  key={`block:${block.id}`}
-                  type="button"
-                  className="sidebar-subrow"
-                  onClick={() => onSelectElement(block)}
-                  title={block.id}
-                >
-                  {block.textureDataUrl && (
-                    <img
-                      src={block.textureDataUrl}
-                      alt=""
-                      className="sidebar-subrow-thumb"
-                    />
+          {/* Blocks */}
+          <div className="element-section">
+            <div className="element-section-head">
+              <button
+                type="button"
+                className="element-section-toggle"
+                aria-expanded={expanded.blocks}
+                onClick={() => toggleSection('blocks')}
+              >
+                <span className="tree-caret">
+                  {expanded.blocks ? (
+                    <ChevronDownIcon size={12} />
+                  ) : (
+                    <ChevronRightIcon size={12} />
                   )}
-                  <span className="tree-label">
-                    {block.nameJa || block.nameEn || block.id}
-                  </span>
-                  <span className="sidebar-subrow-id">{block.id}</span>
-                </button>
-              ))}
-
-            <button type="button" className="sidebar-row" disabled>
-              <span className="sidebar-row-left">
+                </span>
                 <ElementsIcon size={13} />
-                <span className="sidebar-row-label">{t.guiRecipesTitle}</span>
-              </span>
-              <span className="sidebar-row-count">M1-2</span>
-            </button>
+                <span className="element-section-label">{t.guiBlocksTitle}</span>
+                <span className="element-section-count">{blocks.length}</span>
+              </button>
+              <button
+                type="button"
+                className="icon-button element-add-btn"
+                title={t.workshopNewBlock}
+                aria-label={t.workshopNewBlock}
+                onClick={() => handleCreate('block')}
+              >
+                <PlusIcon size={13} />
+              </button>
+            </div>
+            {expanded.blocks && (
+              <div className="element-section-body">
+                {blocks.length === 0 ? (
+                  <div className="element-section-empty">
+                    {t.modElementsEmptySection}
+                  </div>
+                ) : (
+                  blocks.map(renderElementRow)
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Recipes (M1-2) */}
+          <div className="element-section is-planned">
+            <div className="element-section-head">
+              <button
+                type="button"
+                className="element-section-toggle"
+                aria-expanded={expanded.recipes}
+                onClick={() => toggleSection('recipes')}
+              >
+                <span className="tree-caret">
+                  {expanded.recipes ? (
+                    <ChevronDownIcon size={12} />
+                  ) : (
+                    <ChevronRightIcon size={12} />
+                  )}
+                </span>
+                <RecipeIcon size={13} />
+                <span className="element-section-label">{t.guiRecipesTitle}</span>
+                <span className="element-section-badge">M1-2</span>
+              </button>
+              <button
+                type="button"
+                className="icon-button element-add-btn"
+                disabled
+                title={`${t.guiRecipesTitle} (M1-2)`}
+                aria-label={`${t.guiRecipesTitle} (M1-2)`}
+              >
+                <PlusIcon size={13} />
+              </button>
+            </div>
+            {expanded.recipes && (
+              <div className="element-section-empty">
+                {t.sectionPlannedNote} (M1-2)
+              </div>
+            )}
+          </div>
+
+          {/* UI Screens (M2) */}
+          <div className="element-section is-planned">
+            <div className="element-section-head">
+              <button
+                type="button"
+                className="element-section-toggle"
+                aria-expanded={expanded.screens}
+                onClick={() => toggleSection('screens')}
+              >
+                <span className="tree-caret">
+                  {expanded.screens ? (
+                    <ChevronDownIcon size={12} />
+                  ) : (
+                    <ChevronRightIcon size={12} />
+                  )}
+                </span>
+                <ScreenIcon size={13} />
+                <span className="element-section-label">{t.guiUiScreensTitle}</span>
+                <span className="element-section-badge">{t.guiEntryM2Badge}</span>
+              </button>
+              <button
+                type="button"
+                className="icon-button element-add-btn"
+                disabled
+                title={`${t.guiUiScreensTitle} (${t.guiEntryM2Badge})`}
+                aria-label={`${t.guiUiScreensTitle} (${t.guiEntryM2Badge})`}
+              >
+                <PlusIcon size={13} />
+              </button>
+            </div>
+            {expanded.screens && (
+              <div className="element-section-empty">
+                {t.sectionPlannedNote} ({t.guiEntryM2Badge})
+              </div>
+            )}
           </div>
         </div>
       )}
