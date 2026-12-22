@@ -351,6 +351,7 @@ export function App() {
         />
         <CodeEditor
           t={t}
+          locale={locale}
           mode={mode}
           projectDir={projectDir}
           projectMeta={projectMeta}
@@ -370,6 +371,29 @@ export function App() {
             void handleStopClient();
           }}
           onSwitchToCode={() => setMode('code')}
+          onOpenCodeFile={(filePath) => {
+            void handleSelectFile(filePath);
+          }}
+          onElementsChanged={() => {
+            if (projectDir) {
+              void refreshTree(projectDir);
+            }
+            if (selectedFile && !isDirty) {
+              void readFile(selectedFile)
+                .then((updated) => {
+                  setSavedContent(updated);
+                  setEditorContent(updated);
+                })
+                .catch(() => {
+                  setSelectedFile(null);
+                  setSavedContent('');
+                  setEditorContent('');
+                });
+            }
+          }}
+          onLog={(stream, line) => {
+            setLogs((prev) => [...prev, { stream, line }]);
+          }}
           onOpenNewProject={() => setModalOpen(true)}
         />
       </div>

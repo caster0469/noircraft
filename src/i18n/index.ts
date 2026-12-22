@@ -80,6 +80,61 @@ export interface Translations {
   creating: string;
   themeDark: string;
   themeLight: string;
+  // M1-1 Workshop
+  guiEntryActiveBadge: string;
+  guiEntryM12Badge: string;
+  guiItemCount: string;
+  guiBlockCount: string;
+  workshopItemsHeading: string;
+  workshopBlocksHeading: string;
+  workshopBackToDashboard: string;
+  workshopNewItem: string;
+  workshopNewBlock: string;
+  workshopNoItems: string;
+  workshopNoBlocks: string;
+  workshopEdit: string;
+  workshopDelete: string;
+  workshopConfirmDelete: string;
+  workshopCustomBadge: string;
+  workshopRefresh: string;
+  workshopLoading: string;
+  workshopSavedHint: string;
+  editorNewItemTitle: string;
+  editorEditItemTitle: string;
+  editorNewBlockTitle: string;
+  editorEditBlockTitle: string;
+  fieldDisplayNameJa: string;
+  fieldDisplayNameEn: string;
+  fieldRegistryId: string;
+  fieldRegistryIdHint: string;
+  fieldTexture: string;
+  textureDropHint: string;
+  texturePickButton: string;
+  textureResetPlaceholder: string;
+  texturePlaceholderNotice: string;
+  textureSelectedNotice: string;
+  textureInvalidPng: string;
+  fieldCreativeTab: string;
+  fieldMaxStackSize: string;
+  fieldItemKind: string;
+  itemKindStandard: string;
+  itemKindFood: string;
+  itemKindTool: string;
+  fieldFoodNutrition: string;
+  fieldFoodSaturation: string;
+  fieldFoodAlwaysEat: string;
+  fieldToolType: string;
+  fieldToolTier: string;
+  fieldToolDamage: string;
+  fieldToolSpeed: string;
+  fieldToolDurability: string;
+  fieldToolDurabilityHint: string;
+  fieldBlockStrength: string;
+  fieldBlockResistance: string;
+  fieldBlockResistanceHint: string;
+  fieldRequiresTool: string;
+  saving: string;
+  saveElement: string;
 }
 
 const ja: Translations = {
@@ -118,11 +173,11 @@ const ja: Translations = {
   openInCode: 'コードで開く',
   guiEntriesTitle: 'Mod コンテンツ',
   guiEntryMilestoneBadge: 'Milestone 1',
-  guiItemsTitle: 'Items',
+  guiItemsTitle: 'アイテム',
   guiItemsDesc: 'アイテムの登録・テクスチャ・言語設定を GUI で作成',
-  guiBlocksTitle: 'Blocks',
-  guiBlocksDesc: 'ブロック特性・モデル・ドロップ設定を GUI で作成',
-  guiRecipesTitle: 'Recipes',
+  guiBlocksTitle: 'ブロック',
+  guiBlocksDesc: 'ブロック特性・モデル・ステートを GUI で作成',
+  guiRecipesTitle: 'レシピ',
   guiRecipesDesc: 'クラフト・かまどレシピをビジュアル編集',
   consoleTitle: 'コンソール',
   clearLogs: 'クリア',
@@ -163,6 +218,60 @@ const ja: Translations = {
   creating: '作成中...',
   themeDark: 'Dark',
   themeLight: 'Light',
+  guiEntryActiveBadge: '利用可能',
+  guiEntryM12Badge: 'M1-2 予定',
+  guiItemCount: '件',
+  guiBlockCount: '件',
+  workshopItemsHeading: '登録済みアイテム',
+  workshopBlocksHeading: '登録済みブロック',
+  workshopBackToDashboard: '戻る',
+  workshopNewItem: 'アイテムを追加',
+  workshopNewBlock: 'ブロックを追加',
+  workshopNoItems: 'アイテムがまだありません。「アイテムを追加」から作成できます。',
+  workshopNoBlocks: 'ブロックがまだありません。「ブロックを追加」から作成できます。',
+  workshopEdit: '編集',
+  workshopDelete: '削除',
+  workshopConfirmDelete: '「{name}」({id}) を削除しますか？関連するモデル・言語・テクスチャも削除されます。',
+  workshopCustomBadge: '手書き',
+  workshopRefresh: '再読込',
+  workshopLoading: '読み込み中...',
+  workshopSavedHint: '標準の Java / JSON / PNG ファイルを即時更新しました。Run Client でそのまま反映されます。',
+  editorNewItemTitle: '新規アイテム作成',
+  editorEditItemTitle: 'アイテム編集',
+  editorNewBlockTitle: '新規ブロック作成',
+  editorEditBlockTitle: 'ブロック編集',
+  fieldDisplayNameJa: '表示名 (日本語)',
+  fieldDisplayNameEn: '表示名 (英語)',
+  fieldRegistryId: 'レジストリ ID',
+  fieldRegistryIdHint: '半角英小文字・数字・アンダースコア（例: ruby_gem）',
+  fieldTexture: 'テクスチャ PNG (16x16 推奨)',
+  textureDropHint: 'PNG ファイルをここにドロップ、またはボタンから選択',
+  texturePickButton: 'PNG を選択...',
+  textureResetPlaceholder: '選択を解除',
+  texturePlaceholderNotice: '未選択の場合は 16x16 プレースホルダー PNG を自動生成します。',
+  textureSelectedNotice: '選択中:',
+  textureInvalidPng: 'PNG 画像ファイル (.png) のみ指定できます。',
+  fieldCreativeTab: 'クリエイティブタブ',
+  fieldMaxStackSize: '最大スタック数 (1–64)',
+  fieldItemKind: 'アイテム種別',
+  itemKindStandard: '通常',
+  itemKindFood: '食料 (Food)',
+  itemKindTool: 'ツール (Tool)',
+  fieldFoodNutrition: '満腹度回復 (Nutrition)',
+  fieldFoodSaturation: '隠し満腹度係数 (Saturation)',
+  fieldFoodAlwaysEat: '満腹時でも食べられる (alwaysEat)',
+  fieldToolType: 'ツール種類',
+  fieldToolTier: '素材ティア (Tier)',
+  fieldToolDamage: '攻撃力補正 (Damage)',
+  fieldToolSpeed: '攻撃速度補正 (Speed)',
+  fieldToolDurability: '耐久値（任意）',
+  fieldToolDurabilityHint: '空欄でティア既定値',
+  fieldBlockStrength: '硬さ / 強度 (Hardness / Strength)',
+  fieldBlockResistance: '爆破耐性 (Resistance・任意)',
+  fieldBlockResistanceHint: '空欄で硬さと同じ',
+  fieldRequiresTool: '適正ツールが必要 (requiresCorrectToolForDrops)',
+  saving: '保存中...',
+  saveElement: '保存して生成',
 };
 
 const en: Translations = {
@@ -204,7 +313,7 @@ const en: Translations = {
   guiItemsTitle: 'Items',
   guiItemsDesc: 'Register items, textures, and localization visually',
   guiBlocksTitle: 'Blocks',
-  guiBlocksDesc: 'Configure block properties, models, and loot',
+  guiBlocksDesc: 'Configure block properties, models, and blockstates',
   guiRecipesTitle: 'Recipes',
   guiRecipesDesc: 'Edit crafting and smelting recipes visually',
   consoleTitle: 'Console',
@@ -246,6 +355,60 @@ const en: Translations = {
   creating: 'Creating...',
   themeDark: 'Dark',
   themeLight: 'Light',
+  guiEntryActiveBadge: 'Ready',
+  guiEntryM12Badge: 'Planned M1-2',
+  guiItemCount: 'items',
+  guiBlockCount: 'blocks',
+  workshopItemsHeading: 'Items',
+  workshopBlocksHeading: 'Blocks',
+  workshopBackToDashboard: 'Back',
+  workshopNewItem: 'New Item',
+  workshopNewBlock: 'New Block',
+  workshopNoItems: 'No items yet. Click "New Item" to create one.',
+  workshopNoBlocks: 'No blocks yet. Click "New Block" to create one.',
+  workshopEdit: 'Edit',
+  workshopDelete: 'Delete',
+  workshopConfirmDelete: 'Delete "{name}" ({id})? Its model, lang keys, and texture PNG will also be removed.',
+  workshopCustomBadge: 'Hand-written',
+  workshopRefresh: 'Reload',
+  workshopLoading: 'Loading...',
+  workshopSavedHint: 'Updated standard Java / JSON / PNG files immediately. Click Run Client to test in-game.',
+  editorNewItemTitle: 'New Item',
+  editorEditItemTitle: 'Edit Item',
+  editorNewBlockTitle: 'New Block',
+  editorEditBlockTitle: 'Edit Block',
+  fieldDisplayNameJa: 'Display Name (JP)',
+  fieldDisplayNameEn: 'Display Name (EN)',
+  fieldRegistryId: 'Registry ID',
+  fieldRegistryIdHint: 'Lowercase letters, digits, and underscore (e.g. ruby_gem)',
+  fieldTexture: 'Texture PNG (16x16 recommended)',
+  textureDropHint: 'Drop a PNG file here or click to choose',
+  texturePickButton: 'Choose PNG...',
+  textureResetPlaceholder: 'Clear selection',
+  texturePlaceholderNotice: 'If omitted, a clean 16x16 placeholder PNG is generated automatically.',
+  textureSelectedNotice: 'Selected:',
+  textureInvalidPng: 'Only PNG image files (.png) are supported.',
+  fieldCreativeTab: 'Creative Tab',
+  fieldMaxStackSize: 'Max Stack Size (1–64)',
+  fieldItemKind: 'Item Type',
+  itemKindStandard: 'Standard',
+  itemKindFood: 'Food',
+  itemKindTool: 'Tool',
+  fieldFoodNutrition: 'Nutrition',
+  fieldFoodSaturation: 'Saturation Mod',
+  fieldFoodAlwaysEat: 'Can always eat (alwaysEat)',
+  fieldToolType: 'Tool Type',
+  fieldToolTier: 'Tier',
+  fieldToolDamage: 'Attack Damage Bonus',
+  fieldToolSpeed: 'Attack Speed',
+  fieldToolDurability: 'Durability (optional)',
+  fieldToolDurabilityHint: 'Leave empty for tier default',
+  fieldBlockStrength: 'Hardness / Strength',
+  fieldBlockResistance: 'Explosion Resistance (optional)',
+  fieldBlockResistanceHint: 'Leave empty to match hardness',
+  fieldRequiresTool: 'Requires Tool (requiresCorrectToolForDrops)',
+  saving: 'Saving...',
+  saveElement: 'Save & Generate',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };

@@ -13,6 +13,8 @@ export interface ExtensionPaths {
   modsToml: string;
   recipesDir: string;
   modelsDir: string;
+  blockstatesDir?: string;
+  texturesDir?: string;
   langDir: string;
   javaDir: string;
 }
@@ -83,4 +85,93 @@ export interface FileTreeNode {
   path: string;
   isDir: boolean;
   children: FileTreeNode[];
+}
+
+export type ModElementKind = 'item' | 'block';
+
+export type CreativeTabId =
+  | 'BUILDING_BLOCKS'
+  | 'COLORED_BLOCKS'
+  | 'NATURAL_BLOCKS'
+  | 'FUNCTIONAL_BLOCKS'
+  | 'REDSTONE_BLOCKS'
+  | 'TOOLS_AND_UTILITIES'
+  | 'COMBAT'
+  | 'FOOD_AND_DRINKS'
+  | 'INGREDIENTS'
+  | 'SPAWN_EGGS'
+  | 'NONE';
+
+export type ToolType = 'sword' | 'pickaxe' | 'axe' | 'shovel' | 'hoe';
+export type ToolTier = 'wood' | 'stone' | 'iron' | 'diamond' | 'gold' | 'netherite';
+
+export interface FoodSpec {
+  nutrition: number;
+  saturation: number;
+  alwaysEat: boolean;
+}
+
+export interface ToolSpec {
+  toolType: ToolType;
+  tier: ToolTier;
+  attackDamage: number;
+  attackSpeed: number;
+  durability?: number | null;
+}
+
+export interface ItemSpec {
+  id: string;
+  nameJa: string;
+  nameEn: string;
+  maxStackSize: number;
+  creativeTab: CreativeTabId;
+  food?: FoodSpec | null;
+  tool?: ToolSpec | null;
+  textureSourcePath?: string | null;
+  textureBase64?: string | null;
+}
+
+export interface BlockSpec {
+  id: string;
+  nameJa: string;
+  nameEn: string;
+  strength: number;
+  resistance?: number | null;
+  requiresTool: boolean;
+  creativeTab: CreativeTabId;
+  textureSourcePath?: string | null;
+  textureBase64?: string | null;
+}
+
+export interface ModElementEntry {
+  kind: ModElementKind;
+  id: string;
+  nameJa: string;
+  nameEn: string;
+  creativeTab: CreativeTabId;
+  managed: boolean;
+  codeFilePath: string;
+  modelPath: string;
+  texturePath: string;
+  textureDataUrl: string | null;
+  maxStackSize: number | null;
+  food: FoodSpec | null;
+  tool: ToolSpec | null;
+  strength: number | null;
+  resistance: number | null;
+  requiresTool: boolean | null;
+}
+
+export interface ModElementsResult {
+  modId: string;
+  mainFile: string;
+  items: ModElementEntry[];
+  blocks: ModElementEntry[];
+}
+
+export interface UpsertElementResult {
+  id: string;
+  kind: ModElementKind;
+  mainFile: string;
+  writtenFiles: string[];
 }

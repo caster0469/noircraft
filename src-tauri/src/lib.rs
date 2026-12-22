@@ -2,6 +2,7 @@ mod extensions;
 mod fs_ops;
 mod gradle;
 mod jdk;
+mod mod_elements;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -19,6 +20,10 @@ pub fn run() {
             fs_ops::read_dir_tree,
             fs_ops::read_file,
             fs_ops::write_file,
+            mod_elements::list_mod_elements,
+            mod_elements::upsert_mod_item,
+            mod_elements::upsert_mod_block,
+            mod_elements::delete_mod_element,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NoirCraft");

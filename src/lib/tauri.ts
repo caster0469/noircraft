@@ -2,15 +2,20 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import type {
+  BlockSpec,
   ExtensionInfo,
   FileTreeNode,
   GradleExitEvent,
   GradleLogEvent,
   GradleTaskResult,
+  ItemSpec,
   JdkInfo,
   JdkInstallProgressEvent,
+  ModElementKind,
+  ModElementsResult,
   ProjectCreatedResult,
   TemplateId,
+  UpsertElementResult,
 } from '../types';
 
 export function listTargetExtensions(): Promise<ExtensionInfo[]> {
@@ -32,6 +37,32 @@ export function createModProject(params: {
   initGit?: boolean;
 }): Promise<ProjectCreatedResult> {
   return invoke<ProjectCreatedResult>('create_mod_project', params);
+}
+
+export function listModElements(projectDir: string): Promise<ModElementsResult> {
+  return invoke<ModElementsResult>('list_mod_elements', { projectDir });
+}
+
+export function upsertModItem(
+  projectDir: string,
+  itemSpec: ItemSpec,
+): Promise<UpsertElementResult> {
+  return invoke<UpsertElementResult>('upsert_mod_item', { projectDir, itemSpec });
+}
+
+export function upsertModBlock(
+  projectDir: string,
+  blockSpec: BlockSpec,
+): Promise<UpsertElementResult> {
+  return invoke<UpsertElementResult>('upsert_mod_block', { projectDir, blockSpec });
+}
+
+export function deleteModElement(
+  projectDir: string,
+  kind: ModElementKind,
+  id: string,
+): Promise<void> {
+  return invoke<void>('delete_mod_element', { projectDir, kind, id });
 }
 
 export function detectJdk(requiredMajor: number): Promise<JdkInfo> {
@@ -68,6 +99,15 @@ export function writeFile(path: string, content: string): Promise<void> {
 
 export async function pickDirectory(): Promise<string | null> {
   const selected = await open({ directory: true, multiple: false });
+  return typeof selected === 'string' ? selected : null;
+}
+
+export async function pickTexturePng(): Promise<string | null> {
+  const selected = await open({
+    directory: false,
+    multiple: false,
+    filters: [{ name: 'PNG Image', extensions: ['png'] }],
+  });
   return typeof selected === 'string' ? selected : null;
 }
 

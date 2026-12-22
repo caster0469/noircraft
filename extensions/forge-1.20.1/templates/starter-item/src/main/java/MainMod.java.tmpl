@@ -1,8 +1,11 @@
 package {{package_name}};
 
 import com.mojang.logging.LogUtils;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -19,14 +22,22 @@ public class {{main_class}} {
     public static final String MODID = "{{mod_id}}";
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    public static final DeferredRegister<Block> BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, MODID);
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, MODID);
 
+    // <noircraft:blocks-start>
+    // <noircraft:blocks-end>
+
+    // <noircraft:items-start>
     public static final RegistryObject<Item> STARTER_ITEM =
             ITEMS.register("starter_item", () -> new Item(new Item.Properties()));
+    // <noircraft:items-end>
 
     public {{main_class}}(FMLJavaModLoadingContext context) {
         IEventBus modEventBus = context.getModEventBus();
+        BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addCreative);
@@ -38,8 +49,10 @@ public class {{main_class}} {
     }
 
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
+        // <noircraft:creative-start>
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(STARTER_ITEM);
         }
+        // <noircraft:creative-end>
     }
 }

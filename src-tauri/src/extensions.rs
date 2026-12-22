@@ -17,6 +17,10 @@ pub struct ExtensionPaths {
     pub mods_toml: String,
     pub recipes_dir: String,
     pub models_dir: String,
+    #[serde(default)]
+    pub blockstates_dir: Option<String>,
+    #[serde(default)]
+    pub textures_dir: Option<String>,
     pub lang_dir: String,
     pub java_dir: String,
 }
@@ -427,6 +431,14 @@ pub fn create_mod_project(
                 let models_full = dst_root.join(paths.models_dir.replace("{modid}", mod_id_clean));
                 let _ = fs::create_dir_all(models_full.join("item"));
                 let _ = fs::create_dir_all(models_full.join("block"));
+                if let Some(bs_tpl) = &paths.blockstates_dir {
+                    let _ = fs::create_dir_all(dst_root.join(bs_tpl.replace("{modid}", mod_id_clean)));
+                }
+                if let Some(tex_tpl) = &paths.textures_dir {
+                    let tex_full = dst_root.join(tex_tpl.replace("{modid}", mod_id_clean));
+                    let _ = fs::create_dir_all(tex_full.join("item"));
+                    let _ = fs::create_dir_all(tex_full.join("block"));
+                }
             }
         }
     }
