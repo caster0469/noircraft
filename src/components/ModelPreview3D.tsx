@@ -78,6 +78,35 @@ const DEFAULT_GUI_ITEM_CAM: [number, number, number] = [0.0, 0.0, 2.35];
 const DEFAULT_GUI_BLOCK_CAM: [number, number, number] = [2.05, 1.65, 2.05];
 const DEFAULT_BALLISTICS_CAM: [number, number, number] = [2.95, 1.35, 1.55];
 const DEFAULT_BALLISTICS_TARGET: [number, number, number] = [0.0, -0.15, -1.25];
+const DEFAULT_MAIN_FOV = 36;
+const FIRST_PERSON_FOV = 70;
+const MC_PX = 1 / 16;
+
+// Dedicated palm-tip grip anchor attached to Steve's rightArmPivot.
+// Right arm local bounds: x [-2, 2], y [-10, 2], z [-2, 2] px (distal tip y = -10 px, front z = -2 px).
+// Rotating -90° around X maps Minecraft JSON display axes (+X right, +Y forward, +Z up along arm).
+const ONE_HAND_GRIP_POS = new THREE.Vector3(0, -10.5 * MC_PX, -3.5 * MC_PX);
+const TWO_HAND_GRIP_POS = new THREE.Vector3(-2.2 * MC_PX, -10.5 * MC_PX, -3.5 * MC_PX);
+const ONE_HAND_GRIP_QUAT = new THREE.Quaternion().setFromEuler(
+  new THREE.Euler(-Math.PI / 2, 0, 0),
+);
+const ONE_HAND_RIGHT_ARM_DEG: [number, number, number] = [34, 0, 0];
+const ONE_HAND_LEFT_ARM_DEG: [number, number, number] = [4, 0, -3];
+const TWO_HAND_RIGHT_ARM_DEG: [number, number, number] = [88, 20, 0];
+const TWO_HAND_LEFT_ARM_DEG: [number, number, number] = [88, -26, 0];
+
+// Shared 1st-person framing for both main `1人称` view and bottom-left PIP inset (FOV 70°).
+const FP_RIGHT_ARM_POS: [number, number, number] = [0.5, -0.44, -1.35];
+const FP_ITEM_MOUNT_POS: [number, number, number] = [-0.16, 0.06, -0.05];
+const FP_ONE_HAND_RIGHT_ROT_DEG: [number, number, number] = [2, 6, 0];
+const FP_TWO_HAND_RIGHT_ROT_DEG: [number, number, number] = [4, 10, 0];
+const FP_TWO_HAND_LEFT_POS: [number, number, number] = [-0.3, -0.5, -1.32];
+const FP_TWO_HAND_LEFT_ROT_DEG: [number, number, number] = [10, -34, 12];
+const FP_ONE_HAND_LEFT_POS: [number, number, number] = [-0.92, -1.15, -1.32];
+
+const _scratchArmQuat = new THREE.Quaternion();
+const _scratchGripQuat = new THREE.Quaternion();
+
 const MAX_EXTRUSION_DIM = 64;
 const MAX_PARENT_DEPTH = 4;
 
@@ -263,6 +292,100 @@ function applyDisplayTransform(
     transform.scale[1] || 1,
     transform.scale[2] || 1,
   );
+}
+
+function attachRightHandGrip(rig: SteveRig): THREE.Group {
+  // Use YXZ order so arm yaw swings outstretched arms inward horizontally without sideways roll.
+  rig.rightArmPivot.rotation.order = 'YXZ';
+  rig.leftArmPivot.rotation.order = 'YXZ';
+  const rightHandGrip = new THREE.Group();
+  rightHandGrip.name = 'rightHandGrip';
+  rightHandGrip.position.copy(ONE_HAND_GRIP_POS);
+  rightHandGrip.quaternion.copy(ONE_HAND_GRIP_QUAT);
+  rig.rightArmPivot.add(rightHandGrip);
+  return rightHandGrip;
+}
+
+function applySteveHoldTargets(rig: SteveRig, holdPose: HoldPose): void {
+  setSteveHoldPoseTargets(rig, holdPose);
+  const rightDeg = holdPose === 'two_hand' ? TWO_HAND_RIGHT_ARM_DEG : ONE_HAND_RIGHT_ARM_DEG;
+  const leftDeg = holdPose === 'two_hand' ? TWO_HAND_LEFT_ARM_DEG : ONE_HAND_LEFT_ARM_DEG;
+  rig.targetRightRot.set(
+    THREE.MathUtils.degToRad(rightDeg[0]),
+    THREE.MathUtils.degToRad(rightDeg[1]),
+    THREE.MathUtils.degToRad(rightDeg[2]),
+  );
+  rig.targetLeftRot.set(
+    THREE.MathUtils.degToRad(leftDeg[0]),
+    THREE.MathUtils.degToRad(leftDeg[1]),
+    THREE.MathUtils.degToRad(leftDeg[2]),
+  );
+}
+
+function stepRightHandGrip(
+  rig: SteveRig,
+  grip: THREE.Group,
+  holdPose: HoldPose,
+  dt: number,
+  snap = false,
+): void {
+  const t = snap ? 1 : Math.min(1, dt * 10);
+  const targetPos = holdPose === 'two_hand' ? TWO_HAND_GRIP_POS : ONE_HAND_GRIP_POS;
+  grip.position.lerp(targetPos, t);
+
+  if (holdPose === 'two_hand') {
+    // Counter-rotate grip relative to rightArmPivot so the held item stays aimed straight forward (-Z) with +Y up.
+    _scratchArmQuat.setFromEuler(rig.rightArmPivot.rotation);
+    _scratchGripQuat.copy(_scratchArmQuat).invert();
+    grip.quaternion.slerp(_scratchGripQuat, t);
+  } else {
+    grip.quaternion.slerp(ONE_HAND_GRIP_QUAT, t);
+  }
+}
+
+function configureFirstPersonRig(rig: FirstPersonRig): void {
+  rig.rightArmPivot.position.set(
+    FP_RIGHT_ARM_POS[0],
+    FP_RIGHT_ARM_POS[1],
+    FP_RIGHT_ARM_POS[2],
+  );
+  rig.itemMount.position.set(
+    FP_ITEM_MOUNT_POS[0],
+    FP_ITEM_MOUNT_POS[1],
+    FP_ITEM_MOUNT_POS[2],
+  );
+}
+
+function applyFirstPersonHoldTargets(rig: FirstPersonRig, holdPose: HoldPose): void {
+  setFirstPersonPoseTargets(rig, holdPose);
+  if (holdPose === 'two_hand') {
+    rig.targetRightRot.set(
+      THREE.MathUtils.degToRad(FP_TWO_HAND_RIGHT_ROT_DEG[0]),
+      THREE.MathUtils.degToRad(FP_TWO_HAND_RIGHT_ROT_DEG[1]),
+      THREE.MathUtils.degToRad(FP_TWO_HAND_RIGHT_ROT_DEG[2]),
+    );
+    rig.targetLeftRot.set(
+      THREE.MathUtils.degToRad(FP_TWO_HAND_LEFT_ROT_DEG[0]),
+      THREE.MathUtils.degToRad(FP_TWO_HAND_LEFT_ROT_DEG[1]),
+      THREE.MathUtils.degToRad(FP_TWO_HAND_LEFT_ROT_DEG[2]),
+    );
+    rig.targetLeftPos.set(
+      FP_TWO_HAND_LEFT_POS[0],
+      FP_TWO_HAND_LEFT_POS[1],
+      FP_TWO_HAND_LEFT_POS[2],
+    );
+  } else {
+    rig.targetRightRot.set(
+      THREE.MathUtils.degToRad(FP_ONE_HAND_RIGHT_ROT_DEG[0]),
+      THREE.MathUtils.degToRad(FP_ONE_HAND_RIGHT_ROT_DEG[1]),
+      THREE.MathUtils.degToRad(FP_ONE_HAND_RIGHT_ROT_DEG[2]),
+    );
+    rig.targetLeftPos.set(
+      FP_ONE_HAND_LEFT_POS[0],
+      FP_ONE_HAND_LEFT_POS[1],
+      FP_ONE_HAND_LEFT_POS[2],
+    );
+  }
 }
 
 function buildRotatedUvs(
@@ -983,6 +1106,7 @@ export function ModelPreview3D({
   const ballisticsHolderRef = useRef<THREE.Group | null>(null);
   const gridRef = useRef<THREE.GridHelper | null>(null);
   const steveRigRef = useRef<SteveRig | null>(null);
+  const rightHandGripRef = useRef<THREE.Group | null>(null);
   const fpRigRef = useRef<FirstPersonRig | null>(null);
   const fpPipRigRef = useRef<FirstPersonRig | null>(null);
   const builtModelRef = useRef<THREE.Group | null>(null);
@@ -1025,14 +1149,18 @@ export function ModelPreview3D({
     const holder = modelHolderRef.current;
     const dispGroup = modelDisplayGroupRef.current;
     const steveRig = steveRigRef.current;
+    const rightHandGrip = rightHandGripRef.current;
     const fpRig = fpRigRef.current;
     const fpPipRig = fpPipRigRef.current;
     const fpPipDisp = fpPipDisplayGroupRef.current;
-    if (!holder || !dispGroup || !steveRig || !fpRig || !fpPipRig || !fpPipDisp) return;
+    if (!holder || !dispGroup || !steveRig || !rightHandGrip || !fpRig || !fpPipRig || !fpPipDisp) {
+      return;
+    }
 
     // Clear mounts without disposing geometries/textures (reused across pose modes).
     holder.clear();
     steveRig.itemMount.clear();
+    rightHandGrip.clear();
     fpRig.itemMount.clear();
     fpPipRig.itemMount.clear();
     dispGroup.clear();
@@ -1049,7 +1177,7 @@ export function ModelPreview3D({
     dispGroup.add(model);
 
     if (mode === 'thirdperson') {
-      steveRig.itemMount.add(dispGroup);
+      rightHandGrip.add(dispGroup);
       // Mirror a live lightweight clone into the 1st-person PIP inset
       const fpTransform = getEffectiveDisplay('firstperson');
       applyDisplayTransform(fpPipDisp, fpTransform);
@@ -1095,7 +1223,8 @@ export function ModelPreview3D({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, initW / initH, 0.05, 100);
+    const initFov = poseModeRef.current === 'firstperson' ? FIRST_PERSON_FOV : DEFAULT_MAIN_FOV;
+    const camera = new THREE.PerspectiveCamera(initFov, initW / initH, 0.05, 100);
     const initCam = hasBallisticsModeRef.current
       ? DEFAULT_BALLISTICS_CAM
       : activeKindRef.current === 'block'
@@ -1112,24 +1241,28 @@ export function ModelPreview3D({
     scene.add(ballisticsHolder);
 
     const steveRig = buildSteveRig(theme);
+    const rightHandGrip = attachRightHandGrip(steveRig);
     steveRig.root.visible = poseModeRef.current === 'thirdperson';
-    setSteveHoldPoseTargets(steveRig, holdPoseRef.current);
+    applySteveHoldTargets(steveRig, holdPoseRef.current);
     stepSteveRigAnimation(steveRig, 1, true);
+    stepRightHandGrip(steveRig, rightHandGrip, holdPoseRef.current, 1, true);
     scene.add(steveRig.root);
 
     const fpRig = buildFirstPersonRig(theme);
+    configureFirstPersonRig(fpRig);
     fpRig.root.visible = poseModeRef.current === 'firstperson';
-    setFirstPersonPoseTargets(fpRig, holdPoseRef.current);
+    applyFirstPersonHoldTargets(fpRig, holdPoseRef.current);
     stepFirstPersonRigAnimation(fpRig, 1, true);
     scene.add(fpRig.root);
 
     // Secondary lightweight scene for bottom-left 1st-person PIP inset in 3rd-person mode
     const pipScene = new THREE.Scene();
     addStandardLights(pipScene);
-    const pipCamera = new THREE.PerspectiveCamera(58, 4 / 3, 0.05, 50);
+    const pipCamera = new THREE.PerspectiveCamera(FIRST_PERSON_FOV, 4 / 3, 0.05, 50);
     pipCamera.position.set(0, 0, 0);
     const fpPipRig = buildFirstPersonRig(theme);
-    setFirstPersonPoseTargets(fpPipRig, holdPoseRef.current);
+    configureFirstPersonRig(fpPipRig);
+    applyFirstPersonHoldTargets(fpPipRig, holdPoseRef.current);
     stepFirstPersonRigAnimation(fpPipRig, 1, true);
     pipScene.add(fpPipRig.root);
     const fpPipDisplayGroup = new THREE.Group();
@@ -1166,6 +1299,7 @@ export function ModelPreview3D({
     ballisticsHolderRef.current = ballisticsHolder;
     gridRef.current = grid;
     steveRigRef.current = steveRig;
+    rightHandGripRef.current = rightHandGrip;
     fpRigRef.current = fpRig;
     fpPipRigRef.current = fpPipRig;
 
@@ -1189,6 +1323,11 @@ export function ModelPreview3D({
       lastTime = now;
 
       const mode = poseModeRef.current;
+      const targetFov = mode === 'firstperson' ? FIRST_PERSON_FOV : DEFAULT_MAIN_FOV;
+      if (camera.fov !== targetFov) {
+        camera.fov = targetFov;
+        camera.updateProjectionMatrix();
+      }
       if (mode === 'firstperson') {
         controls.enabled = false;
         camera.position.set(0, 0, 0);
@@ -1200,6 +1339,9 @@ export function ModelPreview3D({
 
       if (steveRigRef.current) {
         stepSteveRigAnimation(steveRigRef.current, dt);
+        if (rightHandGripRef.current) {
+          stepRightHandGrip(steveRigRef.current, rightHandGripRef.current, holdPoseRef.current, dt);
+        }
       }
       if (fpRigRef.current) {
         stepFirstPersonRigAnimation(fpRigRef.current, dt);
@@ -1264,6 +1406,7 @@ export function ModelPreview3D({
       ballisticsHolderRef.current = null;
       gridRef.current = null;
       steveRigRef.current = null;
+      rightHandGripRef.current = null;
       fpRigRef.current = null;
       fpPipRigRef.current = null;
     };
@@ -1288,16 +1431,20 @@ export function ModelPreview3D({
       scene.remove(steveRigRef.current.root);
     }
     const nextSteve = buildSteveRig(theme);
-    setSteveHoldPoseTargets(nextSteve, holdPoseRef.current);
+    const nextGrip = attachRightHandGrip(nextSteve);
+    applySteveHoldTargets(nextSteve, holdPoseRef.current);
     stepSteveRigAnimation(nextSteve, 1, true);
+    stepRightHandGrip(nextSteve, nextGrip, holdPoseRef.current, 1, true);
     scene.add(nextSteve.root);
     steveRigRef.current = nextSteve;
+    rightHandGripRef.current = nextGrip;
 
     if (fpRigRef.current) {
       scene.remove(fpRigRef.current.root);
     }
     const nextFp = buildFirstPersonRig(theme);
-    setFirstPersonPoseTargets(nextFp, holdPoseRef.current);
+    configureFirstPersonRig(nextFp);
+    applyFirstPersonHoldTargets(nextFp, holdPoseRef.current);
     stepFirstPersonRigAnimation(nextFp, 1, true);
     scene.add(nextFp.root);
     fpRigRef.current = nextFp;
@@ -1306,7 +1453,8 @@ export function ModelPreview3D({
       pipScene.remove(fpPipRigRef.current.root);
     }
     const nextPipFp = buildFirstPersonRig(theme);
-    setFirstPersonPoseTargets(nextPipFp, holdPoseRef.current);
+    configureFirstPersonRig(nextPipFp);
+    applyFirstPersonHoldTargets(nextPipFp, holdPoseRef.current);
     stepFirstPersonRigAnimation(nextPipFp, 1, true);
     pipScene.add(nextPipFp.root);
     fpPipRigRef.current = nextPipFp;
@@ -1316,9 +1464,9 @@ export function ModelPreview3D({
 
   // Animate Steve / FP arms whenever holdPose switches
   useEffect(() => {
-    if (steveRigRef.current) setSteveHoldPoseTargets(steveRigRef.current, holdPose);
-    if (fpRigRef.current) setFirstPersonPoseTargets(fpRigRef.current, holdPose);
-    if (fpPipRigRef.current) setFirstPersonPoseTargets(fpPipRigRef.current, holdPose);
+    if (steveRigRef.current) applySteveHoldTargets(steveRigRef.current, holdPose);
+    if (fpRigRef.current) applyFirstPersonHoldTargets(fpRigRef.current, holdPose);
+    if (fpPipRigRef.current) applyFirstPersonHoldTargets(fpPipRigRef.current, holdPose);
   }, [holdPose]);
 
   // Re-apply display transforms live when sliders change
@@ -1390,9 +1538,18 @@ export function ModelPreview3D({
     controls.maxDistance = hasBallistics ? 16.0 : 8.0;
 
     if (poseMode === 'firstperson') {
+      if (camera.fov !== FIRST_PERSON_FOV) {
+        camera.fov = FIRST_PERSON_FOV;
+        camera.updateProjectionMatrix();
+      }
       camera.position.set(0, 0, 0);
       camera.lookAt(0, 0, -1);
       return;
+    }
+
+    if (camera.fov !== DEFAULT_MAIN_FOV) {
+      camera.fov = DEFAULT_MAIN_FOV;
+      camera.updateProjectionMatrix();
     }
 
     if (poseMode === 'thirdperson') {
