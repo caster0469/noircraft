@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-create-mod-project"
+description = "Enables the create_mod_project command without any pre-configured scope."
+commands.allow = ["create_mod_project"]
+
+[[permission]]
+identifier = "deny-create-mod-project"
+description = "Denies the create_mod_project command without any pre-configured scope."
+commands.deny = ["create_mod_project"]

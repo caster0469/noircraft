@@ -345,3 +345,66 @@ export function CrosshairIcon(props: IconProps) {
   );
 }
 
+export function SourceControlIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="18" cy="18" r="3" />
+      <circle cx="6" cy="6" r="3" />
+      <path d="M6 21V9a9 9 0 0 0 9 9" />
+      <circle cx="6" cy="18" r="3" />
+    </Svg>
+  );
+}
+
+export function GitBranchIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <line x1="6" x2="6" y1="3" y2="15" />
+      <circle cx="18" cy="6" r="3" />
+      <circle cx="6" cy="18" r="3" />
+      <path d="M18 9a9 9 0 0 1-9 9" />
+    </Svg>
+  );
+}
+
+export function GitBranchPlusIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M6 3v12" />
+      <path d="M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+      <path d="M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+      <path d="M15 6a9 9 0 0 0-9 9" />
+      <path d="M18 15v6" />
+      <path d="M21 18h-6" />
+    </Svg>
+  );
+}
+
+export function GitPullRequestIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="18" cy="18" r="3" />
+      <circle cx="6" cy="6" r="3" />
+      <path d="M13 6h3a2 2 0 0 1 2 2v7" />
+      <line x1="6" x2="6" y1="9" y2="21" />
+    </Svg>
+  );
+}
+
+export function MinusIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M5 12h14" />
+    </Svg>
+  );
+}
+
+export function ExternalLinkIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M15 3h6v6" />
+      <path d="M10 14 21 3" />
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+    </Svg>
+  );
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-inspect-model-textures"
+description = "Enables the inspect_model_textures command without any pre-configured scope."
+commands.allow = ["inspect_model_textures"]
+
+[[permission]]
+identifier = "deny-inspect-model-textures"
+description = "Denies the inspect_model_textures command without any pre-configured scope."
+commands.deny = ["inspect_model_textures"]

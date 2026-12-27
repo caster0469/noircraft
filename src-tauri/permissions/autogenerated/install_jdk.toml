@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-install-jdk"
+description = "Enables the install_jdk command without any pre-configured scope."
+commands.allow = ["install_jdk"]
+
+[[permission]]
+identifier = "deny-install-jdk"
+description = "Denies the install_jdk command without any pre-configured scope."
+commands.deny = ["install_jdk"]

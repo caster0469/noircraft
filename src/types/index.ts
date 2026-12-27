@@ -2,7 +2,7 @@ export type EditorMode = 'gui' | 'code';
 export type ThemeMode = 'dark' | 'light';
 export type TemplateId = 'blank' | 'starter-item';
 export type NewProjectTab = 'beginner' | 'pro';
-export type SidebarView = 'explorer' | 'elements' | 'run' | 'settings';
+export type SidebarView = 'explorer' | 'elements' | 'git' | 'run' | 'settings';
 export type BottomPanelTab = 'console' | 'problems';
 export type WorkshopSection = 'items' | 'blocks';
 
@@ -495,3 +495,97 @@ export interface BallisticsOverlayParams {
   pelletCount: number;
 }
 
+export type GitRepoState =
+  | 'ready'
+  | 'noWorkspace'
+  | 'gitNotInstalled'
+  | 'notARepository';
+
+export type GitChangeStatus =
+  | 'modified'
+  | 'added'
+  | 'deleted'
+  | 'renamed'
+  | 'copied'
+  | 'unmerged'
+  | 'untracked';
+
+export interface GitChange {
+  path: string;
+  fullPath: string;
+  staged: boolean;
+  status: GitChangeStatus;
+}
+
+export interface GitStatus {
+  state: GitRepoState;
+  branch: string | null;
+  remoteUrl: string | null;
+  ahead: number;
+  behind: number;
+  changes: GitChange[];
+}
+
+export interface GitBranch {
+  name: string;
+  current: boolean;
+}
+
+export interface GitFileDiff {
+  path: string;
+  staged: boolean;
+  before: string;
+  after: string;
+  isBinary: boolean;
+  status: string;
+}
+
+export type PrRepoState =
+  | 'ready'
+  | 'notAuthenticated'
+  | 'noWorkspace'
+  | 'notARepository'
+  | 'notGitHubRemote';
+
+export interface GitHubPullRequest {
+  number: number;
+  title: string;
+  body: string;
+  state: 'open' | 'merged' | 'closed' | string;
+  headRef: string;
+  baseRef: string;
+  author: string;
+  draft: boolean;
+  mergedAt: string | null;
+  htmlUrl: string;
+  updatedAt: string;
+}
+
+export interface GitHubPrListResult {
+  state: PrRepoState;
+  owner: string | null;
+  repo: string | null;
+  defaultBranch: string | null;
+  branches: string[];
+  authSource: string | null;
+  setupHint: string | null;
+  pullRequests: GitHubPullRequest[];
+}
+
+export interface GitHubPrDiffFile {
+  filename: string;
+  status: string;
+  additions: number;
+  deletions: number;
+  patch: string | null;
+}
+
+export interface GitHubPrDiff {
+  number: number;
+  rawDiff: string;
+  files: GitHubPrDiffFile[];
+}
+
+export type DiffTarget =
+  | { kind: 'file'; path: string; staged: boolean; status: string }
+  | { kind: 'pr'; pr: GitHubPullRequest };

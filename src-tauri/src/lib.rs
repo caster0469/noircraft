@@ -1,5 +1,7 @@
 mod extensions;
 mod fs_ops;
+mod git;
+mod github;
 mod gradle;
 mod jdk;
 mod mod_elements;
@@ -42,6 +44,19 @@ pub fn run() {
             projectiles::list_mod_projectiles,
             projectiles::upsert_mod_projectile,
             projectiles::delete_mod_projectile,
+            git::git_status,
+            git::git_branches,
+            git::git_checkout,
+            git::git_diff,
+            git::git_stage,
+            git::git_unstage,
+            git::git_commit,
+            git::git_pull,
+            git::git_push,
+            git::git_init_repo,
+            github::github_list_prs,
+            github::github_create_pr,
+            github::github_get_pr_diff,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NoirCraft");

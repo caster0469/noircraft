@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-upsert-mod-recipe"
+description = "Enables the upsert_mod_recipe command without any pre-configured scope."
+commands.allow = ["upsert_mod_recipe"]
+
+[[permission]]
+identifier = "deny-upsert-mod-recipe"
+description = "Denies the upsert_mod_recipe command without any pre-configured scope."
+commands.deny = ["upsert_mod_recipe"]
