@@ -54,10 +54,13 @@ NoirCraft は、GUI とコードのハイブリッド編集に対応した軽量
 
 ---
 
-## Milestone 4: 公式・検証済み拡張ストア + Noir スタイル公式サイト
+## Milestone 4: 公式・検証済み拡張ストア + Noir スタイル公式サイト（完了）
 
 - **M4-1: アプリ内拡張機能マネージャー & `registry.json` トラストティア（完了）**:
   - `registry/registry.json` 定義（`forge-1.20.1` 同梱 `official` / `available`、`neoforge-26.1`・`fabric-1.21.1` は `coming_soon`）および日本語仕様書 `docs/EXTENSION_SPEC.md` 整備
   - Rust 拡張管理コマンド実装（8秒タイムアウト＋同梱フォールバック付きレジストリ取得、zip-slip 対策付きローカル ZIP / GitHub URL 導入、`app_data_dir()/extensions/` 管理、同梱拡張保護付きアンインストール）
   - 左アクティビティバー `拡張機能` ビュー（Noir モノクローム 1px 罫線 UI、`OFFICIAL` / `VERIFIED` / `COMMUNITY` バッジ、右ペイン `Extension Details`、`NewProjectModal` 即時反映）
-- **M4-2: Noir スタイル公式サイト（予定）**: モノクローム × エメラルドグリーン（`#10b981`）を基調とした公式サイト・ドキュメント・リリース配布ページ
+- **M4-2: Noir スタイル公式サイト & ライブ拡張ギャラリー（完了）**:
+  - `website/` 配下に独立した Vite + React + TypeScript 静的サイトを構築（Cloudflare Pages / GitHub Pages 対応・相対パス出力・バックエンド不要）
+  - `caster0469/noir-editor` 準拠の純粋モノクローム Dark / Light トークン、1px ヘアライン罫線、日本語 / 英語切り替え、GitHub Releases 連動の OS 別ダウンロード導線（Windows / macOS / Linux）を実装
+  - `registry/registry.json` ライブ同期＋同梱スナップショットフォールバック対応の拡張ギャラリー（検索・`All | Official | Verified` フィルタ・`OFFICIAL` / `VERIFIED` バッジ・`docs/EXTENSION_SPEC.md` への CTA）を整備

@@ -1,0 +1,61 @@
+/* Exact Noir Editor UI tokens (caster0469/noir-editor src/shared/theme.ts) */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #141414;
+  --sidebar: #191919;
+  --surface: #202020;
+  --surface-2: #191919;
+  --hover: #292929;
+  --selected: #333333;
+  --border: #343434;
+  --border-strong: #4f4f4f;
+  --text: #d8dee5;
+  --text-secondary: #aaaaaa;
+  --text-muted: #969696;
+  --control: #858585;
+  --focus: #a0a0a0;
+
+  /* Strict monochrome primary button */
+  --primary-bg: #fafafa;
+  --primary-bg-hover: #e4e4e7;
+  --primary-fg: #141414;
+
+  --header-bg: rgba(20, 20, 20, 0.88);
+  --preview-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f7f7f5;
+  --sidebar: #efefec;
+  --surface: #e8e8e5;
+  --surface-2: #efefec;
+  --hover: #e1e1de;
+  --selected: #d8d8d4;
+  --border: #cbcbc7;
+  --border-strong: #a4a49e;
+  --text: #24282d;
+  --text-secondary: #484b50;
+  --text-muted: #565a60;
+  --control: #686b70;
+  --focus: #596471;
+
+  /* Strict monochrome primary button */
+  --primary-bg: #141414;
+  --primary-bg-hover: #000000;
+  --primary-fg: #f7f7f5;
+
+  --header-bg: rgba(247, 247, 245, 0.88);
+  --preview-shadow: 0 18px 44px rgba(36, 40, 45, 0.12);
+}
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans',
+    'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Noto Sans JP', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, 'SF Mono', Menlo,
+    Monaco, 'Noto Sans Mono CJK JP', ui-monospace, monospace;
+  --container-max: 1080px;
+}
