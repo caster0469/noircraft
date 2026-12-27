@@ -18,6 +18,7 @@ import {
   detectJdk,
   installJdk,
   listModElements,
+  listModProjectiles,
   listModRecipes,
   listModScreens,
   listTargetExtensions,
@@ -41,6 +42,8 @@ import type {
   ModElementEntry,
   ModElementKind,
   ModElementsResult,
+  ModProjectileEntry,
+  ModProjectilesResult,
   ModRecipeEntry,
   ModRecipesResult,
   ModScreenEntry,
@@ -90,6 +93,11 @@ export function App() {
   const [screensError, setScreensError] = useState<string | null>(null);
   const [editingScreen, setEditingScreen] = useState<{
     entry: ModScreenEntry | null;
+  } | null>(null);
+  const [projectiles, setProjectiles] = useState<ModProjectilesResult | null>(null);
+  const [projectilesError, setProjectilesError] = useState<string | null>(null);
+  const [editingProjectile, setEditingProjectile] = useState<{
+    entry: ModProjectileEntry | null;
   } | null>(null);
 
   const [jdkInfo, setJdkInfo] = useState<JdkInfo | null>(null);
@@ -229,6 +237,28 @@ export function App() {
     [],
   );
 
+  const loadProjectiles = useCallback(
+    async (dir: string): Promise<ModProjectilesResult | null> => {
+      setProjectilesError(null);
+      try {
+        const result = await listModProjectiles(dir);
+        setProjectiles(result);
+        setEditingProjectile((prev) => {
+          if (prev?.entry) {
+            const refreshed = result.projectiles.find((p) => p.id === prev.entry?.id);
+            return refreshed ? { entry: refreshed } : prev;
+          }
+          return prev;
+        });
+        return result;
+      } catch (err) {
+        setProjectilesError(String(err));
+        return null;
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!projectDir) {
       setElements(null);
@@ -240,15 +270,20 @@ export function App() {
       setScreens(null);
       setEditingScreen(null);
       setScreensError(null);
+      setProjectiles(null);
+      setEditingProjectile(null);
+      setProjectilesError(null);
       return;
     }
     setEditing(null);
     setEditingRecipe(null);
     setEditingScreen(null);
+    setEditingProjectile(null);
     void loadElements(projectDir);
     void loadRecipes(projectDir);
     void loadScreens(projectDir);
-  }, [projectDir, loadElements, loadRecipes, loadScreens]);
+    void loadProjectiles(projectDir);
+  }, [projectDir, loadElements, loadRecipes, loadScreens, loadProjectiles]);
 
   const checkJdk = useCallback(async (major: number) => {
     setJdkChecking(true);
@@ -525,12 +560,16 @@ export function App() {
   }, [bottomPanelOpen, bottomPanelTab]);
 
   const selectedElementKey =
-    !editingScreen && !editingRecipe && editing?.entry
+    !editingProjectile && !editingScreen && !editingRecipe && editing?.entry
       ? `${editing.entry.kind}:${editing.entry.id}`
       : null;
   const selectedRecipeId =
-    !editingScreen && editingRecipe?.entry ? editingRecipe.entry.id : null;
-  const selectedScreenId = editingScreen?.entry?.id ?? null;
+    !editingProjectile && !editingScreen && editingRecipe?.entry
+      ? editingRecipe.entry.id
+      : null;
+  const selectedScreenId =
+    !editingProjectile && editingScreen?.entry ? editingScreen.entry.id : null;
+  const selectedProjectileId = editingProjectile?.entry?.id ?? null;
 
   return (
     <div className="app-shell">
@@ -593,6 +632,7 @@ export function App() {
                 elements?.modId ??
                 recipes?.modId ??
                 screens?.modId ??
+                projectiles?.modId ??
                 projectMeta?.modId ??
                 ''
               }
@@ -600,43 +640,65 @@ export function App() {
               blocks={elements?.blocks ?? []}
               recipes={recipes?.recipes ?? []}
               screens={screens?.screens ?? []}
+              projectiles={projectiles?.projectiles ?? []}
               selectedKey={selectedElementKey}
               selectedRecipeId={selectedRecipeId}
               selectedScreenId={selectedScreenId}
+              selectedProjectileId={selectedProjectileId}
               onCreateElement={(kind) => {
+                setEditingProjectile(null);
                 setEditingScreen(null);
                 setEditingRecipe(null);
                 setEditing({ kind, entry: null });
                 setMode('gui');
               }}
               onSelectElement={(entry) => {
+                setEditingProjectile(null);
                 setEditingScreen(null);
                 setEditingRecipe(null);
                 setEditing({ kind: entry.kind, entry });
                 setMode('gui');
               }}
               onCreateRecipe={() => {
+                setEditingProjectile(null);
                 setEditingScreen(null);
                 setEditing(null);
                 setEditingRecipe({ entry: null });
                 setMode('gui');
               }}
               onSelectRecipe={(entry) => {
+                setEditingProjectile(null);
                 setEditingScreen(null);
                 setEditing(null);
                 setEditingRecipe({ entry });
                 setMode('gui');
               }}
               onCreateScreen={() => {
+                setEditingProjectile(null);
                 setEditing(null);
                 setEditingRecipe(null);
                 setEditingScreen({ entry: null });
                 setMode('gui');
               }}
               onSelectScreen={(entry) => {
+                setEditingProjectile(null);
                 setEditing(null);
                 setEditingRecipe(null);
                 setEditingScreen({ entry });
+                setMode('gui');
+              }}
+              onCreateProjectile={() => {
+                setEditing(null);
+                setEditingRecipe(null);
+                setEditingScreen(null);
+                setEditingProjectile({ entry: null });
+                setMode('gui');
+              }}
+              onSelectProjectile={(entry) => {
+                setEditing(null);
+                setEditingRecipe(null);
+                setEditingScreen(null);
+                setEditingProjectile({ entry });
                 setMode('gui');
               }}
               onRefresh={() => {
@@ -644,6 +706,7 @@ export function App() {
                   void loadElements(projectDir);
                   void loadRecipes(projectDir);
                   void loadScreens(projectDir);
+                  void loadProjectiles(projectDir);
                 }
               }}
             />
@@ -744,14 +807,18 @@ export function App() {
             editing={editing}
             editingRecipe={editingRecipe}
             editingScreen={editingScreen}
+            editingProjectile={editingProjectile}
             recipes={recipes}
             recipesError={recipesError}
             screens={screens}
             screensError={screensError}
+            projectiles={projectiles}
+            projectilesError={projectilesError}
             modelRevision={modelRevision}
             onSetEditing={setEditing}
             onSetEditingRecipe={setEditingRecipe}
             onSetEditingScreen={setEditingScreen}
+            onSetEditingProjectile={setEditingProjectile}
             onReloadElements={async () => {
               if (projectDir) {
                 return loadElements(projectDir);
@@ -767,6 +834,12 @@ export function App() {
             onReloadScreens={async () => {
               if (projectDir) {
                 return loadScreens(projectDir);
+              }
+              return null;
+            }}
+            onReloadProjectiles={async () => {
+              if (projectDir) {
+                return loadProjectiles(projectDir);
               }
               return null;
             }}

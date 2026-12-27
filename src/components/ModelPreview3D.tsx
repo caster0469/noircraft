@@ -13,8 +13,9 @@ import {
   type ParsedMcModel,
   type ParsedModelMode,
 } from '../lib/mcModelParser';
+import { simulateTrajectory } from '../lib/projectiles';
 import { readFile } from '../lib/tauri';
-import type { ModElementKind, ThemeMode } from '../types';
+import type { BallisticsOverlayParams, ModElementKind, ThemeMode } from '../types';
 
 export interface ModelPreviewStatus {
   mode: ParsedModelMode;
@@ -36,11 +37,14 @@ interface ModelPreview3DProps {
   autoRotate: boolean;
   resetSignal: number;
   noTextureLabel: string;
+  ballistics?: BallisticsOverlayParams | null;
   onStatusChange?: (status: ModelPreviewStatus) => void;
 }
 
 const DEFAULT_BLOCK_CAM: [number, number, number] = [2.15, 1.65, 2.15];
 const DEFAULT_ITEM_CAM: [number, number, number] = [1.05, 0.45, 2.05];
+const DEFAULT_BALLISTICS_CAM: [number, number, number] = [2.95, 1.35, 1.55];
+const DEFAULT_BALLISTICS_TARGET: [number, number, number] = [0.0, -0.15, -1.25];
 const MAX_EXTRUSION_DIM = 64;
 const MAX_PARENT_DEPTH = 4;
 
@@ -450,6 +454,145 @@ function buildGrid(theme: ThemeMode, yOffset: number): THREE.GridHelper {
   return grid;
 }
 
+function buildBallisticsOverlay(
+  params: BallisticsOverlayParams,
+  theme: ThemeMode,
+): THREE.Group {
+  const group = new THREE.Group();
+  const ox = Number.isFinite(params.muzzleOffset[0]) ? params.muzzleOffset[0] : 0;
+  const oy = Number.isFinite(params.muzzleOffset[1]) ? params.muzzleOffset[1] : 0;
+  const oz = Number.isFinite(params.muzzleOffset[2]) ? -params.muzzleOffset[2] : -0.5;
+
+  const primaryColor = theme === 'dark' ? 0xf5f5f5 : 0x171717;
+  const mutedColor = theme === 'dark' ? 0xa3a3a3 : 0x525252;
+
+  // (a) Muzzle origin crosshair at (muzzleX, muzzleY, -muzzleZ)
+  const arm = 0.14;
+  const crosshairPositions = new Float32Array([
+    ox - arm, oy, oz, ox + arm, oy, oz,
+    ox, oy - arm, oz, ox, oy + arm, oz,
+    ox, oy, oz - arm, ox, oy, oz + arm,
+  ]);
+  const crosshairGeo = new THREE.BufferGeometry();
+  crosshairGeo.setAttribute('position', new THREE.BufferAttribute(crosshairPositions, 3));
+  const crosshairMat = new THREE.LineBasicMaterial({
+    color: primaryColor,
+    transparent: true,
+    opacity: 0.95,
+  });
+  group.add(new THREE.LineSegments(crosshairGeo, crosshairMat));
+
+  const dotGeo = new THREE.OctahedronGeometry(0.032, 0);
+  const dotMat = new THREE.MeshBasicMaterial({
+    color: primaryColor,
+    wireframe: false,
+  });
+  const dot = new THREE.Mesh(dotGeo, dotMat);
+  dot.position.set(ox, oy, oz);
+  group.add(dot);
+
+  // Subtle weapon-to-muzzle connector line if offset from origin
+  if (Math.hypot(ox, oy, oz) > 0.01) {
+    const linkGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(ox, oy, oz),
+    ]);
+    const linkMat = new THREE.LineBasicMaterial({
+      color: mutedColor,
+      transparent: true,
+      opacity: 0.45,
+    });
+    group.add(new THREE.Line(linkGeo, linkMat));
+  }
+
+  // (b) Translucent wireframe Spread Cone matching spreadDegrees
+  const coneLength = 1.65;
+  const safeSpread = Math.min(60, Math.max(0.25, params.spreadDegrees));
+  const coneRadius = Math.max(0.02, coneLength * Math.tan(THREE.MathUtils.degToRad(safeSpread)));
+  const coneGeo = new THREE.ConeGeometry(coneRadius, coneLength, 20, 1, true);
+  // Rotate +90° around X so apex (+Y) maps to +Z, then shift -coneLength/2 so apex sits at muzzle origin opening along -Z.
+  coneGeo.rotateX(Math.PI / 2);
+
+  const coneFillMat = new THREE.MeshBasicMaterial({
+    color: primaryColor,
+    transparent: true,
+    opacity: theme === 'dark' ? 0.08 : 0.06,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const coneFill = new THREE.Mesh(coneGeo, coneFillMat);
+  coneFill.position.set(ox, oy, oz - coneLength / 2);
+  group.add(coneFill);
+
+  const coneWireGeo = new THREE.WireframeGeometry(coneGeo);
+  const coneWireMat = new THREE.LineBasicMaterial({
+    color: mutedColor,
+    transparent: true,
+    opacity: theme === 'dark' ? 0.48 : 0.42,
+  });
+  const coneWire = new THREE.LineSegments(coneWireGeo, coneWireMat);
+  coneWire.position.set(ox, oy, oz - coneLength / 2);
+  group.add(coneWire);
+
+  // Outer spread cap ring at the end of the cone
+  const ringSegments = 32;
+  const ringPts: THREE.Vector3[] = [];
+  for (let i = 0; i <= ringSegments; i += 1) {
+    const theta = (i / ringSegments) * Math.PI * 2;
+    ringPts.push(
+      new THREE.Vector3(
+        ox + Math.cos(theta) * coneRadius,
+        oy + Math.sin(theta) * coneRadius,
+        oz - coneLength,
+      ),
+    );
+  }
+  const ringGeo = new THREE.BufferGeometry().setFromPoints(ringPts);
+  const ringMat = new THREE.LineBasicMaterial({
+    color: primaryColor,
+    transparent: true,
+    opacity: 0.72,
+  });
+  group.add(new THREE.Line(ringGeo, ringMat));
+
+  // (c) Dotted trajectory arc reflecting velocity, gravity, and maxRange blocks
+  const traj = simulateTrajectory(
+    params.muzzleOffset,
+    params.velocity,
+    params.gravity,
+    params.maxRange,
+  );
+  if (traj.points.length >= 2) {
+    const arcPts = traj.points.map(([px, py, pz]) => new THREE.Vector3(px, py, pz));
+    const arcGeo = new THREE.BufferGeometry().setFromPoints(arcPts);
+    const arcMat = new THREE.LineDashedMaterial({
+      color: primaryColor,
+      dashSize: 0.09,
+      gapSize: 0.055,
+      transparent: true,
+      opacity: 0.92,
+    });
+    const arcLine = new THREE.Line(arcGeo, arcMat);
+    arcLine.computeLineDistances();
+    group.add(arcLine);
+
+    // End-of-range marker at maxRange cutoff / impact
+    const last = arcPts[arcPts.length - 1];
+    const endMarkerGeo = new THREE.OctahedronGeometry(0.055, 0);
+    const endMarkerMat = new THREE.MeshBasicMaterial({
+      color: primaryColor,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.9,
+    });
+    const endMarker = new THREE.Mesh(endMarkerGeo, endMarkerMat);
+    endMarker.position.copy(last);
+    group.add(endMarker);
+  }
+
+  return group;
+}
+
 async function loadParsedModel(
   kind: ModElementKind,
   modelPath: string | null | undefined,
@@ -652,6 +795,7 @@ export function ModelPreview3D({
   autoRotate,
   resetSignal,
   noTextureLabel,
+  ballistics = null,
   onStatusChange,
 }: ModelPreview3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -659,10 +803,12 @@ export function ModelPreview3D({
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const modelHolderRef = useRef<THREE.Group | null>(null);
+  const ballisticsHolderRef = useRef<THREE.Group | null>(null);
   const gridRef = useRef<THREE.GridHelper | null>(null);
   const onStatusChangeRef = useRef(onStatusChange);
   const siblingTexturesRef = useRef(siblingTextures);
   const activeKindRef = useRef<ModElementKind>(kind);
+  const hasBallisticsModeRef = useRef<boolean>(Boolean(ballistics));
 
   const [webglError, setWebglError] = useState<string | null>(null);
   const [hasTexture, setHasTexture] = useState<boolean>(Boolean(textureDataUrl));
@@ -671,6 +817,7 @@ export function ModelPreview3D({
   onStatusChangeRef.current = onStatusChange;
   siblingTexturesRef.current = siblingTextures;
   activeKindRef.current = kind;
+  hasBallisticsModeRef.current = Boolean(ballistics);
 
   // Initialize Three.js renderer, scene, lights, OrbitControls, ResizeObserver once
   useEffect(() => {
@@ -704,8 +851,11 @@ export function ModelPreview3D({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, initW / initH, 0.05, 100);
-    const initCam =
-      activeKindRef.current === 'block' ? DEFAULT_BLOCK_CAM : DEFAULT_ITEM_CAM;
+    const initCam = hasBallisticsModeRef.current
+      ? DEFAULT_BALLISTICS_CAM
+      : activeKindRef.current === 'block'
+        ? DEFAULT_BLOCK_CAM
+        : DEFAULT_ITEM_CAM;
     camera.position.set(initCam[0], initCam[1], initCam[2]);
 
     // Soft neutral lighting to keep full-color textures vivid and accurate
@@ -720,6 +870,9 @@ export function ModelPreview3D({
     const modelHolder = new THREE.Group();
     scene.add(modelHolder);
 
+    const ballisticsHolder = new THREE.Group();
+    scene.add(ballisticsHolder);
+
     const grid = buildGrid(theme, -0.5);
     grid.visible = showGrid;
     scene.add(grid);
@@ -729,16 +882,25 @@ export function ModelPreview3D({
     controls.dampingFactor = 0.08;
     controls.enablePan = false;
     controls.minDistance = 1.1;
-    controls.maxDistance = 8.0;
+    controls.maxDistance = hasBallisticsModeRef.current ? 16.0 : 8.0;
     controls.autoRotate = autoRotate;
     controls.autoRotateSpeed = 2.0;
-    controls.target.set(0, 0, 0);
+    if (hasBallisticsModeRef.current) {
+      controls.target.set(
+        DEFAULT_BALLISTICS_TARGET[0],
+        DEFAULT_BALLISTICS_TARGET[1],
+        DEFAULT_BALLISTICS_TARGET[2],
+      );
+    } else {
+      controls.target.set(0, 0, 0);
+    }
     controls.update();
 
     sceneRef.current = scene;
     cameraRef.current = camera;
     controlsRef.current = controls;
     modelHolderRef.current = modelHolder;
+    ballisticsHolderRef.current = ballisticsHolder;
     gridRef.current = grid;
 
     const resizeObserver = new ResizeObserver((entries) => {
@@ -765,6 +927,7 @@ export function ModelPreview3D({
       resizeObserver.disconnect();
       controls.dispose();
       disposeObjectTree(modelHolder);
+      disposeObjectTree(ballisticsHolder);
       if (gridRef.current) {
         disposeObjectTree(gridRef.current);
       }
@@ -776,6 +939,7 @@ export function ModelPreview3D({
       cameraRef.current = null;
       controlsRef.current = null;
       modelHolderRef.current = null;
+      ballisticsHolderRef.current = null;
       gridRef.current = null;
     };
   }, []);
@@ -801,16 +965,78 @@ export function ModelPreview3D({
     }
   }, [autoRotate]);
 
-  // Reset camera when element changes or user presses Reset Camera
+  // Rebuild live Three.js ballistics overlay (muzzle crosshair, spread cone, dashed arc)
+  const hasBallistics = Boolean(ballistics);
+  const ballisticsVisible = ballistics?.visible ?? false;
+  const muzzleX = ballistics?.muzzleOffset[0] ?? 0;
+  const muzzleY = ballistics?.muzzleOffset[1] ?? 0;
+  const muzzleZ = ballistics?.muzzleOffset[2] ?? 0.5;
+  const bVelocity = ballistics?.velocity ?? 1.8;
+  const bSpread = ballistics?.spreadDegrees ?? 2.5;
+  const bGravity = ballistics?.gravity ?? true;
+  const bMaxRange = ballistics?.maxRange ?? 48;
+  const bPelletCount = ballistics?.pelletCount ?? 1;
+
+  useEffect(() => {
+    const holder = ballisticsHolderRef.current;
+    if (!holder) return;
+    while (holder.children.length > 0) {
+      const child = holder.children[0];
+      holder.remove(child);
+      disposeObjectTree(child);
+    }
+    if (!hasBallistics || !ballisticsVisible) return;
+    const overlay = buildBallisticsOverlay(
+      {
+        visible: ballisticsVisible,
+        muzzleOffset: [muzzleX, muzzleY, muzzleZ],
+        velocity: bVelocity,
+        spreadDegrees: bSpread,
+        gravity: bGravity,
+        maxRange: bMaxRange,
+        pelletCount: bPelletCount,
+      },
+      theme,
+    );
+    holder.add(overlay);
+  }, [
+    hasBallistics,
+    ballisticsVisible,
+    muzzleX,
+    muzzleY,
+    muzzleZ,
+    bVelocity,
+    bSpread,
+    bGravity,
+    bMaxRange,
+    bPelletCount,
+    theme,
+  ]);
+
+  // Reset camera when element changes, ballistics mode toggles, or user presses Reset Camera
   useEffect(() => {
     const camera = cameraRef.current;
     const controls = controlsRef.current;
     if (!camera || !controls) return;
-    const pos = kind === 'block' ? DEFAULT_BLOCK_CAM : DEFAULT_ITEM_CAM;
-    camera.position.set(pos[0], pos[1], pos[2]);
-    controls.target.set(0, 0, 0);
+    controls.maxDistance = hasBallistics ? 16.0 : 8.0;
+    if (hasBallistics) {
+      camera.position.set(
+        DEFAULT_BALLISTICS_CAM[0],
+        DEFAULT_BALLISTICS_CAM[1],
+        DEFAULT_BALLISTICS_CAM[2],
+      );
+      controls.target.set(
+        DEFAULT_BALLISTICS_TARGET[0],
+        DEFAULT_BALLISTICS_TARGET[1],
+        DEFAULT_BALLISTICS_TARGET[2],
+      );
+    } else {
+      const pos = kind === 'block' ? DEFAULT_BLOCK_CAM : DEFAULT_ITEM_CAM;
+      camera.position.set(pos[0], pos[1], pos[2]);
+      controls.target.set(0, 0, 0);
+    }
     controls.update();
-  }, [kind, elementId, resetSignal]);
+  }, [kind, elementId, resetSignal, hasBallistics]);
 
   // Rebuild model mesh immediately when JSON or texture changes
   useEffect(() => {

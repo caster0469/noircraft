@@ -13,13 +13,16 @@ import type {
   JdkInstallProgressEvent,
   ModElementKind,
   ModElementsResult,
+  ModProjectilesResult,
   ModRecipesResult,
   ModScreensResult,
+  ProjectileSpec,
   ProjectCreatedResult,
   RecipeSpec,
   ScreenSpec,
   TemplateId,
   UpsertElementResult,
+  UpsertProjectileResult,
   UpsertRecipeResult,
   UpsertScreenResult,
 } from '../types';
@@ -102,6 +105,29 @@ export function upsertModScreen(
 
 export function deleteModScreen(projectDir: string, id: string): Promise<void> {
   return invoke<void>('delete_mod_screen', { projectDir, id });
+}
+
+export function listModProjectiles(
+  projectDir: string,
+): Promise<ModProjectilesResult> {
+  return invoke<ModProjectilesResult>('list_mod_projectiles', { projectDir });
+}
+
+export function upsertModProjectile(
+  projectDir: string,
+  spec: ProjectileSpec,
+): Promise<UpsertProjectileResult> {
+  return invoke<UpsertProjectileResult>('upsert_mod_projectile', {
+    projectDir,
+    spec,
+  });
+}
+
+export function deleteModProjectile(
+  projectDir: string,
+  id: string,
+): Promise<void> {
+  return invoke<void>('delete_mod_projectile', { projectDir, id });
 }
 
 export function detectJdk(requiredMajor: number): Promise<JdkInfo> {

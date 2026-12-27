@@ -382,13 +382,13 @@ fn write_lang_map(path: &Path, map: &BTreeMap<String, String>) -> Result<(), Str
     fs::write(path, json).map_err(|e| format!("Failed to write lang file {:?}: {}", path, e))
 }
 
-fn merge_lang_key(path: &Path, key: &str, value: &str) -> Result<(), String> {
+pub(crate) fn merge_lang_key(path: &Path, key: &str, value: &str) -> Result<(), String> {
     let mut map = read_lang_map(path);
     map.insert(key.to_string(), value.to_string());
     write_lang_map(path, &map)
 }
 
-fn remove_lang_key(path: &Path, key: &str) -> Result<(), String> {
+pub(crate) fn remove_lang_key(path: &Path, key: &str) -> Result<(), String> {
     if !path.is_file() {
         return Ok(());
     }
@@ -969,7 +969,7 @@ fn parse_creative_marker_ordered(body: &str) -> BTreeMap<String, Vec<String>> {
     tabs
 }
 
-fn update_creative_tab_marker(
+pub(crate) fn update_creative_tab_marker(
     src: &mut String,
     const_name: &str,
     remove_aliases: &[String],
@@ -1464,7 +1464,7 @@ fn generate_placeholder_png(id: &str, kind: ModElementKind) -> Result<Vec<u8>, S
     encode_rgba_png(16, 16, &rgba)
 }
 
-fn write_texture_png(
+pub(crate) fn write_texture_png(
     target_path: &Path,
     id: &str,
     kind: ModElementKind,
@@ -1509,7 +1509,7 @@ fn write_texture_png(
     Ok(())
 }
 
-fn read_texture_data_url(path: &Path) -> Option<String> {
+pub(crate) fn read_texture_data_url(path: &Path) -> Option<String> {
     let bytes = fs::read(path).ok()?;
     if bytes.is_empty() {
         return None;

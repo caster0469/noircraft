@@ -75,7 +75,7 @@ fn sanitize_java_identifier(raw: &str, fallback: &str) -> String {
     }
 }
 
-fn escape_java_string(value: &str) -> String {
+pub(crate) fn escape_java_string(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for ch in value.chars() {
         match ch {
@@ -90,7 +90,7 @@ fn escape_java_string(value: &str) -> String {
     out
 }
 
-fn extract_package_name(src: &str, main_file: &Path, root: &Path) -> String {
+pub(crate) fn extract_package_name(src: &str, main_file: &Path, root: &Path) -> String {
     for line in src.lines() {
         let trimmed = line.trim();
         if let Some(rest) = trimmed.strip_prefix("package ") {
@@ -118,7 +118,7 @@ fn extract_package_name(src: &str, main_file: &Path, root: &Path) -> String {
     "com.example.mod".to_string()
 }
 
-fn extract_main_class_name(src: &str, main_file: &Path) -> String {
+pub(crate) fn extract_main_class_name(src: &str, main_file: &Path) -> String {
     if let Some(idx) = src.find("public class ") {
         let rest = &src[idx + "public class ".len()..];
         let name: String = rest
@@ -161,7 +161,7 @@ pub(crate) fn resolve_screen_java_paths(ctx: &ProjectContext, id: &str) -> Resul
     })
 }
 
-fn restore_line_ending(src: String, eol: &str) -> String {
+pub(crate) fn restore_line_ending(src: String, eol: &str) -> String {
     if eol == "\r\n" {
         src.replace('\n', "\r\n")
     } else {
@@ -169,7 +169,7 @@ fn restore_line_ending(src: String, eol: &str) -> String {
     }
 }
 
-fn write_java_file(path: &Path, content: &str) -> Result<(), String> {
+pub(crate) fn write_java_file(path: &Path, content: &str) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
             .map_err(|e| format!("Failed to create Java directory {:?}: {}", parent, e))?;
@@ -177,7 +177,7 @@ fn write_java_file(path: &Path, content: &str) -> Result<(), String> {
     fs::write(path, content).map_err(|e| format!("Failed to write Java file {:?}: {}", path, e))
 }
 
-fn remove_unused_import(src: &mut String, import_fqcn: &str, symbol: &str) {
+pub(crate) fn remove_unused_import(src: &mut String, import_fqcn: &str, symbol: &str) {
     let target_line = format!("import {};", import_fqcn);
     let body_without_imports: String = src
         .lines()
@@ -223,7 +223,7 @@ fn is_ident_char(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'_' || b == b'$'
 }
 
-fn replace_marker_body(
+pub(crate) fn replace_marker_body(
     src: &mut String,
     start_marker: &str,
     end_marker: &str,
