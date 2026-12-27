@@ -10,12 +10,14 @@ import {
 } from './components/NewProjectModal';
 import { RunManagerSidebar } from './components/RunManagerSidebar';
 import { SettingsSidebar } from './components/SettingsSidebar';
+import { SourceControlSidebar } from './components/SourceControlSidebar';
 import { StatusBar } from './components/StatusBar';
 import { TopBar } from './components/TopBar';
 import { translations, type Locale } from './i18n';
 import {
   createModProject,
   detectJdk,
+  gitStatus,
   installJdk,
   listModElements,
   listModProjectiles,
@@ -33,6 +35,7 @@ import {
 } from './lib/tauri';
 import type {
   BottomPanelTab,
+  DiffTarget,
   EditorMode,
   ExtensionInfo,
   FileTreeNode,
@@ -110,6 +113,9 @@ export function App() {
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [runStatus, setRunStatus] = useState<RunStatus>('idle');
   const [modalOpen, setModalOpen] = useState<boolean>(false);
+  const [gitChangedCount, setGitChangedCount] = useState<number>(0);
+  const [gitRefreshSignal, setGitRefreshSignal] = useState<number>(0);
+  const [activeDiff, setActiveDiff] = useState<DiffTarget | null>(null);
 
   const t = translations[locale];
   const isDirty = selectedFile !== null && editorContent !== savedContent;
@@ -273,16 +279,22 @@ export function App() {
       setProjectiles(null);
       setEditingProjectile(null);
       setProjectilesError(null);
+      setGitChangedCount(0);
+      setActiveDiff(null);
       return;
     }
     setEditing(null);
     setEditingRecipe(null);
     setEditingScreen(null);
     setEditingProjectile(null);
+    setActiveDiff(null);
     void loadElements(projectDir);
     void loadRecipes(projectDir);
     void loadScreens(projectDir);
     void loadProjectiles(projectDir);
+    void gitStatus(projectDir)
+      .then((res) => setGitChangedCount(res.changes.length))
+      .catch(() => setGitChangedCount(0));
   }, [projectDir, loadElements, loadRecipes, loadScreens, loadProjectiles]);
 
   const checkJdk = useCallback(async (major: number) => {
@@ -384,6 +396,7 @@ export function App() {
       setSelectedFile(path);
       setSavedContent(content);
       setEditorContent(content);
+      setActiveDiff(null);
       setMode('code');
     } catch (err) {
       setLogs((prev) => [
@@ -401,13 +414,49 @@ export function App() {
       if (selectedFile.toLowerCase().endsWith('.json')) {
         setModelRevision((prev) => prev + 1);
       }
+      if (projectDir) {
+        setGitRefreshSignal((prev) => prev + 1);
+        void gitStatus(projectDir)
+          .then((res) => setGitChangedCount(res.changes.length))
+          .catch(() => {});
+      }
     } catch (err) {
       setLogs((prev) => [
         ...prev,
         { stream: 'stderr', line: `Failed to save file: ${String(err)}` },
       ]);
     }
-  }, [selectedFile, isDirty, editorContent]);
+  }, [selectedFile, isDirty, editorContent, projectDir]);
+
+  const handleWorkspaceMutatedByGit = useCallback(() => {
+    if (!projectDir) return;
+    void refreshTree(projectDir);
+    void loadElements(projectDir);
+    void loadRecipes(projectDir);
+    void loadScreens(projectDir);
+    void loadProjectiles(projectDir);
+    if (selectedFile && !isDirty) {
+      void readFile(selectedFile)
+        .then((updated) => {
+          setSavedContent(updated);
+          setEditorContent(updated);
+        })
+        .catch(() => {
+          setSelectedFile(null);
+          setSavedContent('');
+          setEditorContent('');
+        });
+    }
+  }, [
+    projectDir,
+    refreshTree,
+    loadElements,
+    loadRecipes,
+    loadScreens,
+    loadProjectiles,
+    selectedFile,
+    isDirty,
+  ]);
 
   const handleCreateProject = useCallback(
     async (params: CreateProjectRequest) => {
@@ -579,7 +628,10 @@ export function App() {
         projectMeta={projectMeta}
         activeExtension={activeExtension}
         mode={mode}
-        onModeChange={setMode}
+        onModeChange={(nextMode) => {
+          setActiveDiff(null);
+          setMode(nextMode);
+        }}
         isDirty={isDirty}
         onOpenNewProject={() => setModalOpen(true)}
         onRefreshTree={() => {
@@ -619,6 +671,7 @@ export function App() {
           t={t}
           activeView={sidebarView}
           sidebarOpen={sidebarOpen}
+          gitChangedCount={gitChangedCount}
           onSelectView={handleSelectSidebarView}
         />
 
@@ -650,6 +703,7 @@ export function App() {
                 setEditingScreen(null);
                 setEditingRecipe(null);
                 setEditing({ kind, entry: null });
+                setActiveDiff(null);
                 setMode('gui');
               }}
               onSelectElement={(entry) => {
@@ -657,6 +711,7 @@ export function App() {
                 setEditingScreen(null);
                 setEditingRecipe(null);
                 setEditing({ kind: entry.kind, entry });
+                setActiveDiff(null);
                 setMode('gui');
               }}
               onCreateRecipe={() => {
@@ -664,6 +719,7 @@ export function App() {
                 setEditingScreen(null);
                 setEditing(null);
                 setEditingRecipe({ entry: null });
+                setActiveDiff(null);
                 setMode('gui');
               }}
               onSelectRecipe={(entry) => {
@@ -671,6 +727,7 @@ export function App() {
                 setEditingScreen(null);
                 setEditing(null);
                 setEditingRecipe({ entry });
+                setActiveDiff(null);
                 setMode('gui');
               }}
               onCreateScreen={() => {
@@ -678,6 +735,7 @@ export function App() {
                 setEditing(null);
                 setEditingRecipe(null);
                 setEditingScreen({ entry: null });
+                setActiveDiff(null);
                 setMode('gui');
               }}
               onSelectScreen={(entry) => {
@@ -685,6 +743,7 @@ export function App() {
                 setEditing(null);
                 setEditingRecipe(null);
                 setEditingScreen({ entry });
+                setActiveDiff(null);
                 setMode('gui');
               }}
               onCreateProjectile={() => {
@@ -692,6 +751,7 @@ export function App() {
                 setEditingRecipe(null);
                 setEditingScreen(null);
                 setEditingProjectile({ entry: null });
+                setActiveDiff(null);
                 setMode('gui');
               }}
               onSelectProjectile={(entry) => {
@@ -699,6 +759,7 @@ export function App() {
                 setEditingRecipe(null);
                 setEditingScreen(null);
                 setEditingProjectile({ entry });
+                setActiveDiff(null);
                 setMode('gui');
               }}
               onRefresh={() => {
@@ -722,6 +783,19 @@ export function App() {
                 }
               }}
               onOpenNewProject={() => setModalOpen(true)}
+            />
+          ) : sidebarView === 'git' ? (
+            <SourceControlSidebar
+              t={t}
+              projectDir={projectDir}
+              activeDiff={activeDiff}
+              onSelectDiff={(target) => setActiveDiff(target)}
+              onWorkspaceMutated={handleWorkspaceMutatedByGit}
+              onChangedCountChange={setGitChangedCount}
+              onLog={(stream, line) => {
+                setLogs((prev) => [...prev, { stream, line }]);
+              }}
+              refreshSignal={gitRefreshSignal}
             />
           ) : sidebarView === 'run' ? (
             <RunManagerSidebar
@@ -783,6 +857,10 @@ export function App() {
             onElementsChanged={() => {
               if (projectDir) {
                 void refreshTree(projectDir);
+                setGitRefreshSignal((prev) => prev + 1);
+                void gitStatus(projectDir)
+                  .then((res) => setGitChangedCount(res.changes.length))
+                  .catch(() => {});
               }
               if (selectedFile && !isDirty) {
                 void readFile(selectedFile)
@@ -797,6 +875,8 @@ export function App() {
                   });
               }
             }}
+            activeDiff={activeDiff}
+            onCloseDiff={() => setActiveDiff(null)}
             onLog={(stream, line) => {
               setLogs((prev) => [...prev, { stream, line }]);
             }}

@@ -5,12 +5,14 @@ import {
   ExplorerIcon,
   PlayIcon,
   SettingsIcon,
+  SourceControlIcon,
 } from './Icons';
 
 interface ActivityBarProps {
   t: Translations;
   activeView: SidebarView;
   sidebarOpen: boolean;
+  gitChangedCount?: number;
   onSelectView: (view: SidebarView) => void;
 }
 
@@ -18,6 +20,7 @@ export function ActivityBar({
   t,
   activeView,
   sidebarOpen,
+  gitChangedCount = 0,
   onSelectView,
 }: ActivityBarProps) {
   const isSelected = (view: SidebarView) => sidebarOpen && activeView === view;
@@ -44,6 +47,22 @@ export function ActivityBar({
         onClick={() => onSelectView('explorer')}
       >
         <ExplorerIcon size={17} />
+      </button>
+
+      <button
+        type="button"
+        className="activity-btn"
+        aria-label={t.activityGit}
+        aria-pressed={isSelected('git')}
+        title={t.activityGit}
+        onClick={() => onSelectView('git')}
+      >
+        <SourceControlIcon size={17} />
+        {gitChangedCount > 0 && (
+          <span className="activity-badge" aria-label={`${gitChangedCount}`}>
+            {gitChangedCount > 99 ? '99+' : gitChangedCount}
+          </span>
+        )}
       </button>
 
       <button

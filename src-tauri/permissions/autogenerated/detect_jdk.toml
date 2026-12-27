@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-detect-jdk"
+description = "Enables the detect_jdk command without any pre-configured scope."
+commands.allow = ["detect_jdk"]
+
+[[permission]]
+identifier = "deny-detect-jdk"
+description = "Denies the detect_jdk command without any pre-configured scope."
+commands.deny = ["detect_jdk"]

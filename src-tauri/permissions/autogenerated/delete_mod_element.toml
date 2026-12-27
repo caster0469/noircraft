@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-delete-mod-element"
+description = "Enables the delete_mod_element command without any pre-configured scope."
+commands.allow = ["delete_mod_element"]
+
+[[permission]]
+identifier = "deny-delete-mod-element"
+description = "Denies the delete_mod_element command without any pre-configured scope."
+commands.deny = ["delete_mod_element"]

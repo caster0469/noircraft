@@ -334,6 +334,63 @@ export interface Translations {
   poseBarGround: string;
   posePipLabel: string;
   poseGuiSlotLabel: string;
+  // M3-1 Git & GitHub PR
+  activityGit: string;
+  gitTitle: string;
+  gitTabChanges: string;
+  gitTabPullRequests: string;
+  gitNoWorkspace: string;
+  gitNotInstalled: string;
+  gitNotARepository: string;
+  gitInitRepo: string;
+  gitBranch: string;
+  gitNewBranch: string;
+  gitBranchPlaceholder: string;
+  gitCreateBranch: string;
+  gitCommitPlaceholder: string;
+  gitCommit: string;
+  gitPull: string;
+  gitPush: string;
+  gitStaged: string;
+  gitUnstaged: string;
+  gitStageAll: string;
+  gitUnstageAll: string;
+  gitStageFile: string;
+  gitUnstageFile: string;
+  gitNoChanges: string;
+  gitCloseDiff: string;
+  gitDiffLoading: string;
+  gitDiffBinary: string;
+  gitDiffEmpty: string;
+  gitDiffBefore: string;
+  gitDiffAfter: string;
+  gitDiffStagedBadge: string;
+  gitDiffUnstagedBadge: string;
+  gitPrLoading: string;
+  gitPrNotAuthenticated: string;
+  gitPrNotGitHubRemote: string;
+  gitPrFilterOpen: string;
+  gitPrFilterMerged: string;
+  gitPrEmpty: string;
+  gitPrCreate: string;
+  gitPrCreating: string;
+  gitPrTitlePlaceholder: string;
+  gitPrBodyPlaceholder: string;
+  gitPrBaseBranch: string;
+  gitPrDraft: string;
+  gitPrOnBaseBranch: string;
+  gitPrDetachedHead: string;
+  gitPrNewBranchPlaceholder: string;
+  gitPrCreateAndSwitchBranch: string;
+  gitPrCreated: string;
+  gitPrViewDiff: string;
+  gitPrOpenExternal: string;
+  gitPrFilesChanged: string;
+  gitPrNoPatch: string;
+  gitPrStatusOpen: string;
+  gitPrStatusMerged: string;
+  gitPrAuthSourceGh: string;
+  gitPrAuthSourceEnv: string;
 }
 
 const ja: Translations = {
@@ -663,6 +720,62 @@ const ja: Translations = {
   poseBarGround: 'Ground',
   posePipLabel: '1st Person',
   poseGuiSlotLabel: '16×16 Slot',
+  activityGit: 'ソース管理 (Git)',
+  gitTitle: 'ソース管理',
+  gitTabChanges: '変更',
+  gitTabPullRequests: 'プルリクエスト',
+  gitNoWorkspace: 'プロジェクトを開くとソース管理を利用できます。',
+  gitNotInstalled: 'Git が見つかりません。PATH に Git をインストールしてください。',
+  gitNotARepository: 'このフォルダは Git リポジトリではありません。',
+  gitInitRepo: 'Git リポジトリを初期化',
+  gitBranch: 'ブランチ切り替え',
+  gitNewBranch: '新規ブランチ作成',
+  gitBranchPlaceholder: 'ブランチ名 (例: feat/my-item)',
+  gitCreateBranch: '作成',
+  gitCommitPlaceholder: 'コミットメッセージを入力 (Ctrl+Enter でコミット)',
+  gitCommit: 'コミット',
+  gitPull: 'Pull',
+  gitPush: 'Push',
+  gitStaged: 'ステージ済み',
+  gitUnstaged: '変更',
+  gitStageAll: 'すべてステージ',
+  gitUnstageAll: 'すべてアンステージ',
+  gitStageFile: 'ステージ',
+  gitUnstageFile: 'アンステージ',
+  gitNoChanges: '変更されたファイルはありません。',
+  gitCloseDiff: '差分を閉じる',
+  gitDiffLoading: '差分を読み込み中...',
+  gitDiffBinary: 'バイナリまたは大容量ファイルのため差分を表示できません。',
+  gitDiffEmpty: '差分はありません。',
+  gitDiffBefore: '変更前',
+  gitDiffAfter: '変更後',
+  gitDiffStagedBadge: 'STAGED',
+  gitDiffUnstagedBadge: 'WORKING',
+  gitPrLoading: 'プルリクエストを読み込み中...',
+  gitPrNotAuthenticated: 'GitHub 未認証です。gh auth login または環境変数 GITHUB_TOKEN / NOIRCRAFT_GITHUB_TOKEN を設定してください。',
+  gitPrNotGitHubRemote: 'origin リモートが github.com に設定されていないため、PR 機能は利用できません。',
+  gitPrFilterOpen: 'Open',
+  gitPrFilterMerged: 'Merged',
+  gitPrEmpty: '該当するプルリクエストはありません。',
+  gitPrCreate: 'プルリクエストを作成',
+  gitPrCreating: '作成中...',
+  gitPrTitlePlaceholder: 'PR タイトル',
+  gitPrBodyPlaceholder: '説明 (任意)',
+  gitPrBaseBranch: 'ベースブランチ',
+  gitPrDraft: 'Draft として作成',
+  gitPrOnBaseBranch: '現在 {branch} ブランチ上にいます。PR を作成するには作業ブランチを作成してください。',
+  gitPrDetachedHead: 'Detached HEAD 状態です。PR を作成するには新しいブランチを作成してください。',
+  gitPrNewBranchPlaceholder: '新しいブランチ名',
+  gitPrCreateAndSwitchBranch: 'ブランチを作成して切り替え',
+  gitPrCreated: 'PR #{number} を作成しました',
+  gitPrViewDiff: '差分を表示',
+  gitPrOpenExternal: 'GitHub で開く',
+  gitPrFilesChanged: '変更ファイル: {count}',
+  gitPrNoPatch: 'このファイルのパッチは利用できません。',
+  gitPrStatusOpen: 'OPEN',
+  gitPrStatusMerged: 'MERGED',
+  gitPrAuthSourceGh: 'gh CLI',
+  gitPrAuthSourceEnv: 'Token Env',
 };
 
 const en: Translations = {
@@ -992,6 +1105,62 @@ const en: Translations = {
   poseBarGround: 'Ground',
   posePipLabel: '1st Person',
   poseGuiSlotLabel: '16×16 Slot',
+  activityGit: 'Source Control (Git)',
+  gitTitle: 'Source Control',
+  gitTabChanges: 'Changes',
+  gitTabPullRequests: 'Pull Requests',
+  gitNoWorkspace: 'Open a project to use Source Control.',
+  gitNotInstalled: 'Git was not found. Install Git and ensure it is on PATH.',
+  gitNotARepository: 'This folder is not a Git repository.',
+  gitInitRepo: 'Initialize Git Repository',
+  gitBranch: 'Switch Branch',
+  gitNewBranch: 'Create New Branch',
+  gitBranchPlaceholder: 'Branch name (e.g. feat/my-item)',
+  gitCreateBranch: 'Create',
+  gitCommitPlaceholder: 'Commit message (Ctrl+Enter to commit)',
+  gitCommit: 'Commit',
+  gitPull: 'Pull',
+  gitPush: 'Push',
+  gitStaged: 'Staged Changes',
+  gitUnstaged: 'Changes',
+  gitStageAll: 'Stage All',
+  gitUnstageAll: 'Unstage All',
+  gitStageFile: 'Stage',
+  gitUnstageFile: 'Unstage',
+  gitNoChanges: 'No changed files.',
+  gitCloseDiff: 'Close Diff',
+  gitDiffLoading: 'Loading diff...',
+  gitDiffBinary: 'Cannot display diff for binary or oversized file.',
+  gitDiffEmpty: 'No differences.',
+  gitDiffBefore: 'Before',
+  gitDiffAfter: 'After',
+  gitDiffStagedBadge: 'STAGED',
+  gitDiffUnstagedBadge: 'WORKING',
+  gitPrLoading: 'Loading pull requests...',
+  gitPrNotAuthenticated: 'GitHub is not authenticated. Run `gh auth login` or set GITHUB_TOKEN / NOIRCRAFT_GITHUB_TOKEN.',
+  gitPrNotGitHubRemote: 'Pull Requests require an origin remote pointing to github.com.',
+  gitPrFilterOpen: 'Open',
+  gitPrFilterMerged: 'Merged',
+  gitPrEmpty: 'No pull requests found.',
+  gitPrCreate: 'Create Pull Request',
+  gitPrCreating: 'Creating...',
+  gitPrTitlePlaceholder: 'PR Title',
+  gitPrBodyPlaceholder: 'Description (optional)',
+  gitPrBaseBranch: 'Base Branch',
+  gitPrDraft: 'Create as Draft',
+  gitPrOnBaseBranch: 'You are on {branch}. Create a working branch to open a pull request.',
+  gitPrDetachedHead: 'Detached HEAD state. Create a new branch to open a pull request.',
+  gitPrNewBranchPlaceholder: 'New branch name',
+  gitPrCreateAndSwitchBranch: 'Create & Switch Branch',
+  gitPrCreated: 'Created PR #{number}',
+  gitPrViewDiff: 'View Diff',
+  gitPrOpenExternal: 'Open on GitHub',
+  gitPrFilesChanged: 'Files changed: {count}',
+  gitPrNoPatch: 'Patch unavailable for this file.',
+  gitPrStatusOpen: 'OPEN',
+  gitPrStatusMerged: 'MERGED',
+  gitPrAuthSourceGh: 'gh CLI',
+  gitPrAuthSourceEnv: 'Token Env',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };

@@ -5,6 +5,12 @@ import type {
   BlockSpec,
   ExtensionInfo,
   FileTreeNode,
+  GitBranch,
+  GitFileDiff,
+  GitHubPrDiff,
+  GitHubPrListResult,
+  GitHubPullRequest,
+  GitStatus,
   GradleExitEvent,
   GradleLogEvent,
   GradleTaskResult,
@@ -253,3 +259,82 @@ export function listenJdkInstallProgress(
     handler(e.payload),
   );
 }
+
+export function gitStatus(projectDir: string | null): Promise<GitStatus> {
+  return invoke<GitStatus>('git_status', { projectDir });
+}
+
+export function gitBranches(projectDir: string): Promise<GitBranch[]> {
+  return invoke<GitBranch[]>('git_branches', { projectDir });
+}
+
+export function gitCheckout(
+  projectDir: string,
+  branch: string,
+  create: boolean,
+): Promise<void> {
+  return invoke<void>('git_checkout', { projectDir, branch, create });
+}
+
+export function gitDiff(
+  projectDir: string,
+  path: string,
+  staged: boolean,
+): Promise<GitFileDiff> {
+  return invoke<GitFileDiff>('git_diff', { projectDir, path, staged });
+}
+
+export function gitStage(projectDir: string, path: string | null): Promise<void> {
+  return invoke<void>('git_stage', { projectDir, path });
+}
+
+export function gitUnstage(
+  projectDir: string,
+  path: string | null,
+): Promise<void> {
+  return invoke<void>('git_unstage', { projectDir, path });
+}
+
+export function gitCommit(projectDir: string, message: string): Promise<void> {
+  return invoke<void>('git_commit', { projectDir, message });
+}
+
+export function gitPull(projectDir: string): Promise<string> {
+  return invoke<string>('git_pull', { projectDir });
+}
+
+export function gitPush(projectDir: string): Promise<string> {
+  return invoke<string>('git_push', { projectDir });
+}
+
+export function gitInitRepo(projectDir: string): Promise<void> {
+  return invoke<void>('git_init_repo', { projectDir });
+}
+
+export function githubListPrs(
+  projectDir: string | null,
+  state?: 'all' | 'open' | 'merged',
+): Promise<GitHubPrListResult> {
+  return invoke<GitHubPrListResult>('github_list_prs', {
+    projectDir,
+    state: state ?? 'all',
+  });
+}
+
+export function githubCreatePr(params: {
+  projectDir: string;
+  title: string;
+  body: string;
+  base: string;
+  draft: boolean;
+}): Promise<GitHubPullRequest> {
+  return invoke<GitHubPullRequest>('github_create_pr', params);
+}
+
+export function githubGetPrDiff(
+  projectDir: string,
+  prNumber: number,
+): Promise<GitHubPrDiff> {
+  return invoke<GitHubPrDiff>('github_get_pr_diff', { projectDir, prNumber });
+}
+

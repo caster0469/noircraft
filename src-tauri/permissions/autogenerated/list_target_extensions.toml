@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-target-extensions"
+description = "Enables the list_target_extensions command without any pre-configured scope."
+commands.allow = ["list_target_extensions"]
+
+[[permission]]
+identifier = "deny-list-target-extensions"
+description = "Denies the list_target_extensions command without any pre-configured scope."
+commands.deny = ["list_target_extensions"]

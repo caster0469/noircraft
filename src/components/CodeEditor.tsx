@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import type { Locale, Translations } from '../i18n';
 import type {
+  DiffTarget,
   EditorMode,
   ModElementEntry,
   ModElementKind,
@@ -14,6 +15,7 @@ import type {
   ProjectMeta,
   ThemeMode,
 } from '../types';
+import { DiffViewer } from './DiffViewer';
 import { GuiDashboard } from './GuiDashboard';
 import { BrandMarkIcon, PlusIcon } from './Icons';
 
@@ -57,6 +59,8 @@ interface CodeEditorProps {
   onReloadRecipes: () => Promise<ModRecipesResult | null>;
   onReloadScreens: () => Promise<ModScreensResult | null>;
   onReloadProjectiles: () => Promise<ModProjectilesResult | null>;
+  activeDiff?: DiffTarget | null;
+  onCloseDiff?: () => void;
 }
 
 export function CodeEditor({
@@ -97,6 +101,8 @@ export function CodeEditor({
   onReloadRecipes,
   onReloadScreens,
   onReloadProjectiles,
+  activeDiff = null,
+  onCloseDiff,
 }: CodeEditorProps) {
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
@@ -152,7 +158,14 @@ export function CodeEditor({
 
   return (
     <main className="main-pane">
-      {mode === 'gui' ? (
+      {activeDiff ? (
+        <DiffViewer
+          t={t}
+          projectDir={projectDir}
+          target={activeDiff}
+          onClose={() => onCloseDiff?.()}
+        />
+      ) : mode === 'gui' ? (
         <GuiDashboard
           t={t}
           locale={locale}
