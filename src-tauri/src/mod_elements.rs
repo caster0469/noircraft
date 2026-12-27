@@ -152,7 +152,7 @@ fn default_block_tab() -> String {
 pub(crate) struct ProjectContext {
     pub(crate) root: PathBuf,
     pub(crate) mod_id: String,
-    main_file: PathBuf,
+    pub(crate) main_file: PathBuf,
 }
 
 pub(crate) fn validate_element_id(id: &str) -> Result<String, String> {
@@ -212,7 +212,7 @@ fn validate_tool_spec(tool: &ToolSpec) -> Result<ToolSpec, String> {
     })
 }
 
-fn to_const_name(id: &str) -> String {
+pub(crate) fn to_const_name(id: &str) -> String {
     id.to_ascii_uppercase()
 }
 
@@ -410,7 +410,7 @@ pub(crate) fn write_json_pretty(path: &Path, value: &Value) -> Result<(), String
     fs::write(path, json).map_err(|e| format!("Failed to write {:?}: {}", path, e))
 }
 
-fn detect_line_ending(src: &str) -> &'static str {
+pub(crate) fn detect_line_ending(src: &str) -> &'static str {
     if src.contains("\r\n") {
         "\r\n"
     } else {
@@ -418,11 +418,11 @@ fn detect_line_ending(src: &str) -> &'static str {
     }
 }
 
-fn normalize_lf(src: &str) -> String {
+pub(crate) fn normalize_lf(src: &str) -> String {
     src.replace("\r\n", "\n")
 }
 
-fn ensure_imports(src: &mut String, required: &[&str]) {
+pub(crate) fn ensure_imports(src: &mut String, required: &[&str]) {
     let mut missing = Vec::new();
     for imp in required {
         let line = format!("import {};", imp);
@@ -458,7 +458,7 @@ fn ensure_imports(src: &mut String, required: &[&str]) {
     *src = out.join("\n");
 }
 
-fn find_marker_span(src: &str, start_marker: &str, end_marker: &str) -> Option<(usize, usize)> {
+pub(crate) fn find_marker_span(src: &str, start_marker: &str, end_marker: &str) -> Option<(usize, usize)> {
     let start_pos = src.find(start_marker)?;
     let line_end = src[start_pos..]
         .find('\n')
@@ -469,12 +469,12 @@ fn find_marker_span(src: &str, start_marker: &str, end_marker: &str) -> Option<(
     Some((line_end, end_line_start))
 }
 
-fn find_class_open_brace(src: &str) -> Option<usize> {
+pub(crate) fn find_class_open_brace(src: &str) -> Option<usize> {
     let class_idx = src.find("public class ").or_else(|| src.find("class "))?;
     src[class_idx..].find('{').map(|off| class_idx + off)
 }
 
-fn find_matching_brace(src: &str, open_idx: usize) -> Option<usize> {
+pub(crate) fn find_matching_brace(src: &str, open_idx: usize) -> Option<usize> {
     let bytes = src.as_bytes();
     let mut depth = 0usize;
     let mut in_string = false;
@@ -539,7 +539,7 @@ fn find_matching_brace(src: &str, open_idx: usize) -> Option<usize> {
     None
 }
 
-fn insert_before_class_close(src: &mut String, snippet: &str) -> Result<(), String> {
+pub(crate) fn insert_before_class_close(src: &mut String, snippet: &str) -> Result<(), String> {
     let open = find_class_open_brace(src)
         .ok_or_else(|| "Could not find main mod class body".to_string())?;
     let close = find_matching_brace(src, open)
@@ -586,7 +586,7 @@ fn find_field_insert_pos(src: &str) -> Option<usize> {
     )
 }
 
-fn ensure_register_in_constructor(src: &mut String, register_line: &str) {
+pub(crate) fn ensure_register_in_constructor(src: &mut String, register_line: &str) {
     if src.contains(register_line) {
         return;
     }
@@ -711,7 +711,7 @@ fn ensure_main_class_scaffolding(
     Ok(())
 }
 
-fn find_after_statement(src: &str, needle: &str) -> Option<usize> {
+pub(crate) fn find_after_statement(src: &str, needle: &str) -> Option<usize> {
     let idx = src.find(needle)?;
     let semi = src[idx..].find(';')?;
     let after = idx + semi + 1;
@@ -823,7 +823,7 @@ fn statement_matches_element(stmt: &str, register_prefix: &str, id: &str, const_
     stmt.contains(&decl_pat) || stmt.contains(&decl_pat_tight)
 }
 
-fn upsert_marker_statements(
+pub(crate) fn upsert_marker_statements(
     src: &mut String,
     start_marker: &str,
     end_marker: &str,
@@ -866,7 +866,7 @@ fn upsert_marker_statements(
     Ok(())
 }
 
-fn remove_marker_statements(
+pub(crate) fn remove_marker_statements(
     src: &mut String,
     start_marker: &str,
     end_marker: &str,

@@ -254,6 +254,15 @@ export interface Translations {
   screenAddPlayerInv: string;
   screenDeleteScreen: string;
   screenSaveScreen: string;
+  // M2-2 Split GUI + Code View
+  screenModeSplit: string;
+  screenViewModeLabel: string;
+  screenJavaEmptyNew: string;
+  screenJavaMissing: string;
+  screenJavaMarkersHint: string;
+  screenJavaSavedHint: string;
+  screenJavaTabScreen: string;
+  screenJavaTabMenu: string;
 }
 
 const ja: Translations = {
@@ -493,8 +502,8 @@ const ja: Translations = {
   screenEventHookLabel: 'Event Hook',
   screenEventHookPlaceholder: '例: onCraftPressed',
   screenDeleteWidget: 'ウィジェットを削除',
-  screenSavedHint: 'レイアウト JSON と 256×256 GUI 背景 PNG を生成・保存しました。',
-  screenConfirmDelete: 'UI 画面「{id}」を削除しますか？レイアウト JSON と背景 PNG も削除されます。',
+  screenSavedHint: 'レイアウト JSON、256×256 PNG、Forge 1.20.1 Menu/Screen Java を更新しました。',
+  screenConfirmDelete: 'UI 画面「{id}」を削除しますか？JSON・PNG・生成された Menu/Screen Java と登録も削除されます。',
   screenUnmanagedNotice: '手書き・未対応形式のレイアウト JSON のため、GUI 編集は無効です。',
   screenCanvasHint: 'ドラッグ: 1pxスナップ移動 · 矢印キー: 1px微調整 · Delete: 削除',
   screenSnapGrid: 'Snap Grid',
@@ -506,6 +515,14 @@ const ja: Translations = {
   screenAddPlayerInv: '+ Player Inv (9x3+9)',
   screenDeleteScreen: '削除',
   screenSaveScreen: '保存',
+  screenModeSplit: 'Split',
+  screenViewModeLabel: '表示モード',
+  screenJavaEmptyNew: '画面を保存すると Screen.java / Menu.java / ModMenus.java が自動生成されます。',
+  screenJavaMissing: 'Java ファイルがまだ生成されていません。「保存」を押して生成してください。',
+  screenJavaMarkersHint: '// <noircraft:...> マーカー外の手書きコードは保護されます',
+  screenJavaSavedHint: 'Java ファイルを保存しました。',
+  screenJavaTabScreen: 'Screen.java',
+  screenJavaTabMenu: 'Menu.java',
 };
 
 const en: Translations = {
@@ -745,8 +762,8 @@ const en: Translations = {
   screenEventHookLabel: 'Event Hook',
   screenEventHookPlaceholder: 'e.g. onCraftPressed',
   screenDeleteWidget: 'Delete Widget',
-  screenSavedHint: 'Saved layout JSON and generated 256×256 GUI background PNG.',
-  screenConfirmDelete: 'Delete UI screen "{id}"? Its layout JSON and background PNG will also be removed.',
+  screenSavedHint: 'Updated layout JSON, 256×256 PNG, and Forge 1.20.1 Menu/Screen Java files.',
+  screenConfirmDelete: 'Delete UI screen "{id}"? Its JSON, PNG, generated Menu/Screen Java files, and registrations will also be removed.',
   screenUnmanagedNotice: 'Hand-written or unsupported layout JSON; GUI editing is disabled.',
   screenCanvasHint: 'Drag: 1px snap move · Arrows: 1px nudge · Delete: remove',
   screenSnapGrid: 'Snap Grid',
@@ -758,6 +775,14 @@ const en: Translations = {
   screenAddPlayerInv: '+ Player Inv (9x3+9)',
   screenDeleteScreen: 'Delete',
   screenSaveScreen: 'Save',
+  screenModeSplit: 'Split',
+  screenViewModeLabel: 'View Mode',
+  screenJavaEmptyNew: 'Save this screen to generate Screen.java, Menu.java, and ModMenus.java.',
+  screenJavaMissing: 'Java file has not been generated yet. Click Save to generate it.',
+  screenJavaMarkersHint: 'Code outside // <noircraft:...> markers is preserved',
+  screenJavaSavedHint: 'Saved Java file.',
+  screenJavaTabScreen: 'Screen.java',
+  screenJavaTabMenu: 'Menu.java',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };
