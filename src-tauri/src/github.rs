@@ -406,6 +406,8 @@ pub(crate) fn resolve_token() -> Option<(String, &'static str)> {
 
     let mut command = Command::new("gh");
     command.args(["auth", "token", "--hostname", "github.com"]);
+    command.env("GH_PROMPT_DISABLED", "1");
+    command.env("NO_COLOR", "1");
     crate::git::configure_command(&mut command);
     let child = command.spawn().ok()?;
     let output = crate::git::wait_with_timeout(child, Duration::from_secs(5), "gh auth token").ok()?;
@@ -420,7 +422,8 @@ pub(crate) fn resolve_token() -> Option<(String, &'static str)> {
 
 fn http_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .timeout(Duration::from_secs(15))
+        .connect_timeout(Duration::from_secs(5))
+        .timeout(Duration::from_secs(8))
         .user_agent("NoirCraft")
         .build()
         .map_err(|e| format!("HTTP client error: {e}"))
@@ -1227,8 +1230,9 @@ pub async fn github_poll_device_auth(
 }
 
 #[tauri::command]
-pub fn github_cancel_device_auth(state: State<'_, GitHubAuthState>) {
+pub async fn github_cancel_device_auth(state: State<'_, GitHubAuthState>) -> Result<(), String> {
     clear_pending(&state);
+    Ok(())
 }
 
 #[tauri::command]
@@ -1260,7 +1264,31 @@ pub async fn github_get_user(app: AppHandle) -> Result<GitHubAuthStatus, String>
 }
 
 #[tauri::command]
-pub fn github_logout(
+pub async fn github_login_with_token(
+    app: AppHandle,
+    state: State<'_, GitHubAuthState>,
+    token: String,
+) -> Result<GitHubUser, String> {
+    let trimmed = token.trim().to_string();
+    if trimmed.is_empty() {
+        return Err("Personal Access Token を入力してください。".to_string());
+    }
+
+    let client = http_client()?;
+    let user = match fetch_user(&client, &trimmed).await? {
+        UserFetch::Ok(user) => user,
+        UserFetch::Unauthorized => {
+            return Err("トークンが無効または期限切れです。".to_string());
+        }
+    };
+
+    save_oauth_token(&app, &trimmed)?;
+    clear_pending(&state);
+    Ok(user)
+}
+
+#[tauri::command]
+pub async fn github_logout(
     app: AppHandle,
     state: State<'_, GitHubAuthState>,
 ) -> Result<GitHubAuthStatus, String> {
@@ -1274,34 +1302,49 @@ pub fn github_logout(
 }
 
 #[tauri::command]
-pub fn github_open_url(url: String) -> Result<(), String> {
+pub async fn github_open_url(url: String) -> Result<(), String> {
     let validated = validate_github_https_url(&url)?;
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let mut command = Command::new("cmd");
-        command.args(["/C", "start", "", &validated]);
-        command.creation_flags(CREATE_NO_WINDOW);
-        command
-            .spawn()
-            .map_err(|e| format!("Failed to open browser: {e}"))?;
-    }
-    #[cfg(target_os = "macos")]
-    {
-        Command::new("open")
-            .arg(&validated)
-            .spawn()
-            .map_err(|e| format!("Failed to open browser: {e}"))?;
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        Command::new("xdg-open")
-            .arg(&validated)
-            .spawn()
-            .map_err(|e| format!("Failed to open browser: {e}"))?;
-    }
-    Ok(())
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::process::Stdio;
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            let mut command = Command::new("cmd");
+            command
+                .args(["/C", "start", "", &validated])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .creation_flags(CREATE_NO_WINDOW);
+            command
+                .spawn()
+                .map_err(|e| format!("Failed to open browser: {e}"))?;
+        }
+        #[cfg(target_os = "macos")]
+        {
+            Command::new("open")
+                .arg(&validated)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .map_err(|e| format!("Failed to open browser: {e}"))?;
+        }
+        #[cfg(all(unix, not(target_os = "macos")))]
+        {
+            Command::new("xdg-open")
+                .arg(&validated)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .map_err(|e| format!("Failed to open browser: {e}"))?;
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| format!("Failed to open browser: {e}"))?
 }
 
 #[tauri::command]

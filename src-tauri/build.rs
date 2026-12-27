@@ -46,6 +46,7 @@ fn main() {
             "github_poll_device_auth",
             "github_cancel_device_auth",
             "github_get_user",
+            "github_login_with_token",
             "github_logout",
             "github_open_url",
             "github_list_repos",

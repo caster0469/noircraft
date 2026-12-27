@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { invoke } from '@tauri-apps/api/core';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Translations } from '../i18n';
 import {
   githubCancelDeviceAuth,
@@ -28,6 +29,12 @@ interface GitHubAuthModalProps {
   onClose: () => void;
 }
 
+function isSameUser(a: GitHubUser | null, b: GitHubUser | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.login === b.login && a.name === b.name && a.avatarUrl === b.avatarUrl;
+}
+
 export function GitHubAuthModal({
   t,
   open,
@@ -41,6 +48,19 @@ export function GitHubAuthModal({
   const [copied, setCopied] = useState(false);
   const [justConnected, setJustConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showTokenFallback, setShowTokenFallback] = useState(false);
+  const [tokenInput, setTokenInput] = useState('');
+
+  const onUserChangeRef = useRef(onUserChange);
+  const userRef = useRef(user);
+  useEffect(() => {
+    onUserChangeRef.current = onUserChange;
+  }, [onUserChange]);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  const isJa = t.githubLogin.includes('ログイン');
 
   const handleClose = useCallback(() => {
     if (flow) {
@@ -50,6 +70,8 @@ export function GitHubAuthModal({
     setError(null);
     setCopied(false);
     setJustConnected(false);
+    setTokenInput('');
+    setShowTokenFallback(false);
     onClose();
   }, [flow, onClose]);
 
@@ -62,7 +84,10 @@ export function GitHubAuthModal({
       try {
         const status = await githubGetUser();
         if (!active) return;
-        onUserChange(status.user);
+        const nextUser = status?.user ?? null;
+        if (!isSameUser(userRef.current, nextUser)) {
+          onUserChangeRef.current(nextUser);
+        }
       } catch (err) {
         if (!active) return;
         setError(err instanceof Error ? err.message : String(err));
@@ -74,7 +99,7 @@ export function GitHubAuthModal({
     return () => {
       active = false;
     };
-  }, [open, onUserChange]);
+  }, [open]);
 
   useEffect(() => {
     if (!open || !flow) return;
@@ -98,11 +123,14 @@ export function GitHubAuthModal({
             setFlow(null);
             setJustConnected(true);
             setError(null);
-            onUserChange(outcome.user);
+            setShowTokenFallback(false);
+            setTokenInput('');
+            onUserChangeRef.current(outcome.user);
             break;
           case 'expired':
             setFlow(null);
             setError(t.githubExpired);
+            setShowTokenFallback(true);
             break;
           case 'denied':
             setFlow(null);
@@ -113,6 +141,7 @@ export function GitHubAuthModal({
         if (!active) return;
         setFlow(null);
         setError(err instanceof Error ? err.message : String(err));
+        setShowTokenFallback(true);
       }
     };
 
@@ -121,7 +150,7 @@ export function GitHubAuthModal({
       active = false;
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [open, flow, onUserChange, t.githubDenied, t.githubExpired]);
+  }, [open, flow, t.githubDenied, t.githubExpired]);
 
   useEffect(() => {
     if (!open) return;
@@ -144,6 +173,36 @@ export function GitHubAuthModal({
     try {
       const started = await githubStartDeviceAuth();
       setFlow(started);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setShowTokenFallback(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loginWithToken = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = tokenInput.trim();
+    if (!trimmed) {
+      setError(
+        isJa
+          ? 'Personal Access Token を入力してください。'
+          : 'Please enter a Personal Access Token.',
+      );
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setJustConnected(false);
+    try {
+      const loggedInUser = await invoke<GitHubUser>('github_login_with_token', {
+        token: trimmed,
+      });
+      setTokenInput('');
+      setShowTokenFallback(false);
+      setJustConnected(true);
+      onUserChangeRef.current(loggedInUser);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -183,7 +242,7 @@ export function GitHubAuthModal({
     setJustConnected(false);
     try {
       await githubLogout();
-      onUserChange(null);
+      onUserChangeRef.current(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -313,6 +372,45 @@ export function GitHubAuthModal({
                 <LogInIcon size={13} />
                 <span>{t.githubLogin}</span>
               </button>
+              <button
+                type="button"
+                className="sc-button-secondary gh-inline-btn gh-full-btn"
+                disabled={busy}
+                onClick={() => setShowTokenFallback((prev) => !prev)}
+              >
+                {showTokenFallback
+                  ? isJa
+                    ? 'Personal Access Token 入力を閉じる'
+                    : 'Hide Personal Access Token input'
+                  : isJa
+                    ? 'Personal Access Token で接続（代替）'
+                    : 'Use Personal Access Token (fallback)'}
+              </button>
+              {showTokenFallback && (
+                <form className="gh-signed-out" onSubmit={(e) => void loginWithToken(e)}>
+                  <p className="gh-muted">
+                    {isJa
+                      ? 'Device Flow が利用できない場合は、repo / read:user スコープ付きの Personal Access Token を入力してください。'
+                      : 'If Device Flow is unavailable, enter a Personal Access Token with repo and read:user scopes.'}
+                  </p>
+                  <input
+                    type="password"
+                    className="sc-input"
+                    value={tokenInput}
+                    onChange={(e) => setTokenInput(e.target.value)}
+                    placeholder="ghp_... / github_pat_..."
+                    autoComplete="off"
+                    disabled={busy}
+                  />
+                  <button
+                    type="submit"
+                    className="sc-button-secondary gh-inline-btn gh-full-btn"
+                    disabled={busy || !tokenInput.trim()}
+                  >
+                    {isJa ? 'トークンで接続' : 'Connect with Token'}
+                  </button>
+                </form>
+              )}
             </div>
           )}
         </div>
