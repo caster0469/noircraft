@@ -16,6 +16,7 @@ import type {
   ModProjectilesResult,
   ModRecipesResult,
   ModScreensResult,
+  ObjAssetBundle,
   ProjectileSpec,
   ProjectCreatedResult,
   RecipeSpec,
@@ -162,6 +163,25 @@ export function writeFile(path: string, content: string): Promise<void> {
   return invoke<void>('write_file', { path, content });
 }
 
+export function readBinaryPngDataUrl(path: string): Promise<string> {
+  return invoke<string>('read_binary_png_data_url', { path });
+}
+
+export function loadObjAssetBundle(params: {
+  objPath: string;
+  mtlPath?: string | null;
+  extraTexturePaths?: string[];
+}): Promise<ObjAssetBundle> {
+  return invoke<ObjAssetBundle>('load_obj_asset_bundle', params);
+}
+
+export function inspectModelTextures(params: {
+  modelJsonPath: string;
+  extraTexturePaths?: string[];
+}): Promise<Record<string, string>> {
+  return invoke<Record<string, string>>('inspect_model_textures', params);
+}
+
 export async function pickDirectory(): Promise<string | null> {
   const selected = await open({ directory: true, multiple: false });
   return typeof selected === 'string' ? selected : null;
@@ -172,6 +192,44 @@ export async function pickTexturePng(): Promise<string | null> {
     directory: false,
     multiple: false,
     filters: [{ name: 'PNG Image', extensions: ['png'] }],
+  });
+  return typeof selected === 'string' ? selected : null;
+}
+
+export async function pickTexturePngMultiple(): Promise<string[]> {
+  const selected = await open({
+    directory: false,
+    multiple: true,
+    filters: [{ name: 'PNG Images', extensions: ['png'] }],
+  });
+  if (Array.isArray(selected)) return selected;
+  if (typeof selected === 'string') return [selected];
+  return [];
+}
+
+export async function pickModelJson(): Promise<string | null> {
+  const selected = await open({
+    directory: false,
+    multiple: false,
+    filters: [{ name: 'Blockbench Model JSON', extensions: ['json'] }],
+  });
+  return typeof selected === 'string' ? selected : null;
+}
+
+export async function pickObjFile(): Promise<string | null> {
+  const selected = await open({
+    directory: false,
+    multiple: false,
+    filters: [{ name: 'Wavefront OBJ', extensions: ['obj'] }],
+  });
+  return typeof selected === 'string' ? selected : null;
+}
+
+export async function pickMtlFile(): Promise<string | null> {
+  const selected = await open({
+    directory: false,
+    multiple: false,
+    filters: [{ name: 'Wavefront MTL', extensions: ['mtl'] }],
   });
   return typeof selected === 'string' ? selected : null;
 }

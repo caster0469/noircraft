@@ -23,8 +23,11 @@ import {
   upsertModRecipe,
   upsertModScreen,
 } from '../lib/tauri';
+import { poseModeToDisplaySlot } from '../lib/modelAssets';
 import type {
   BlockSpec,
+  DisplayTransformSlot,
+  ElementDraftPreview,
   ItemSpec,
   ModElementEntry,
   ModElementKind,
@@ -36,6 +39,7 @@ import type {
   ModScreenEntry,
   ModScreensResult,
   PaletteItem,
+  PreviewPoseMode,
   ProjectileDraft,
   ProjectMeta,
   RecipeDraft,
@@ -130,6 +134,11 @@ export function GuiDashboard({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [draftTextureUrl, setDraftTextureUrl] = useState<string | null>(null);
+  const [draftPreview, setDraftPreview] = useState<ElementDraftPreview | null>(null);
+  const [poseMode, setPoseMode] = useState<PreviewPoseMode>('free');
+  const [activeDisplaySlot, setActiveDisplaySlot] = useState<DisplayTransformSlot>(
+    'firstperson_righthand',
+  );
   const [recipeSaving, setRecipeSaving] = useState(false);
   const [screenSaving, setScreenSaving] = useState(false);
   const [projectileSaving, setProjectileSaving] = useState(false);
@@ -265,6 +274,7 @@ export function GuiDashboard({
       onSetEditing({ kind: 'block', entry: savedEntry });
     }
     setDraftTextureUrl(null);
+    setDraftPreview(null);
   };
 
   const handleDelete = async (entry: ModElementEntry) => {
@@ -279,6 +289,7 @@ export function GuiDashboard({
       await deleteModElement(projectDir, entry.kind, entry.id);
       setNotice(null);
       setDraftTextureUrl(null);
+      setDraftPreview(null);
       onLog('system', `[M1-1] Deleted ${entry.kind} '${modId}:${entry.id}'`);
       onElementsChanged();
       const updated = await onReloadElements();
@@ -293,12 +304,14 @@ export function GuiDashboard({
     const fallback = elements?.items[0] ?? elements?.blocks[0] ?? null;
     onSetEditing(fallback ? { kind: fallback.kind, entry: fallback } : null);
     setDraftTextureUrl(null);
+    setDraftPreview(null);
   };
 
   const handleCreateElement = (kind: ModElementKind) => {
     setNotice(null);
     setError(null);
     setDraftTextureUrl(null);
+    setDraftPreview(null);
     onSetEditingScreen(null);
     onSetEditingRecipe(null);
     onSetEditing({ kind, entry: null });
@@ -719,6 +732,20 @@ export function GuiDashboard({
     );
   }
 
+  const handlePoseModeChange = (next: PreviewPoseMode) => {
+    setPoseMode(next);
+    const slot = poseModeToDisplaySlot(next);
+    if (slot) setActiveDisplaySlot(slot);
+  };
+
+  const handleDisplaySlotChange = (slot: DisplayTransformSlot) => {
+    setActiveDisplaySlot(slot);
+    if (slot === 'firstperson_righthand') setPoseMode('firstperson');
+    else if (slot === 'thirdperson_righthand') setPoseMode('thirdperson');
+    else if (slot === 'gui') setPoseMode('gui');
+    else if (slot === 'ground') setPoseMode('ground');
+  };
+
   return (
     <div className="gui-workspace">
       <ElementViewport
@@ -728,6 +755,9 @@ export function GuiDashboard({
         elements={elements}
         editing={editing}
         draftTextureUrl={draftTextureUrl}
+        draftPreview={draftPreview}
+        poseMode={poseMode}
+        onPoseModeChange={handlePoseModeChange}
         modelJsonOverride={modelJsonOverride}
         modelRevision={modelRevision}
         loading={loading}
@@ -740,6 +770,8 @@ export function GuiDashboard({
         locale={locale}
         modId={modId}
         editing={editing}
+        activeDisplaySlot={activeDisplaySlot}
+        onActiveDisplaySlotChange={handleDisplaySlotChange}
         notice={notice}
         error={shownError}
         onDismissNotice={() => setNotice(null)}
@@ -750,6 +782,7 @@ export function GuiDashboard({
         onDelete={handleDelete}
         onOpenCodeFile={onOpenCodeFile}
         onTexturePreviewChange={setDraftTextureUrl}
+        onDraftPreviewChange={setDraftPreview}
       />
     </div>
   );

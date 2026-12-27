@@ -1,19 +1,34 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Locale, Translations } from '../i18n';
 import { getCreativeTabSelectOptions, slugifyRegistryId } from '../lib/modElements';
-import type { BlockSpec, CreativeTabId, ModElementEntry } from '../types';
+import { cloneDisplayTransforms } from '../lib/modelAssets';
+import { inspectModelTextures, readFile } from '../lib/tauri';
+import type {
+  BlockModelFormat,
+  BlockSpec,
+  CreativeTabId,
+  DisplayTransformSlot,
+  ElementDraftPreview,
+  ModElementEntry,
+  ModelDisplayTransforms,
+} from '../types';
+import { DisplayTransformEditor } from './DisplayTransformEditor';
 import { TrashIcon } from './Icons';
-import { TexturePicker, type TextureSelection } from './TexturePicker';
+import { ModelAssetSection, type ModelAssetState } from './ModelAssetSection';
+import { type TextureSelection } from './TexturePicker';
 import { ThemedSelect } from './ThemedSelect';
 
 interface BlockEditorFormProps {
   t: Translations;
   locale: Locale;
   initial?: ModElementEntry | null;
+  activeDisplaySlot?: DisplayTransformSlot;
+  onActiveDisplaySlotChange?: (slot: DisplayTransformSlot) => void;
   onCancel: () => void;
   onSave: (spec: BlockSpec) => Promise<void>;
   onDelete?: () => Promise<void>;
   onTexturePreviewChange?: (url: string | null) => void;
+  onDraftPreviewChange?: (preview: ElementDraftPreview) => void;
 }
 
 const EMPTY_TEXTURE: TextureSelection = {
@@ -27,10 +42,13 @@ export function BlockEditorForm({
   t,
   locale,
   initial,
+  activeDisplaySlot,
+  onActiveDisplaySlotChange,
   onCancel,
   onSave,
   onDelete,
   onTexturePreviewChange,
+  onDraftPreviewChange,
 }: BlockEditorFormProps) {
   const isEditing = Boolean(initial);
 
@@ -52,7 +70,24 @@ export function BlockEditorForm({
   const [creativeTab, setCreativeTab] = useState<CreativeTabId>(
     initial?.creativeTab ?? 'BUILDING_BLOCKS',
   );
-  const [texture, setTexture] = useState<TextureSelection>(EMPTY_TEXTURE);
+  const [display, setDisplay] = useState<ModelDisplayTransforms>(() =>
+    cloneDisplayTransforms(initial?.display),
+  );
+  const [modelAsset, setModelAsset] = useState<ModelAssetState>({
+    modelFormat: initial?.modelFormat ?? 'cube_all',
+    texture: EMPTY_TEXTURE,
+    faceTextures: {},
+    facePreviewUrls: initial?.faceTextureUrls ?? {},
+    modelSourcePath: null,
+    objSourcePath: null,
+    mtlSourcePath: null,
+    extraTexturePaths: [],
+    extraTextureUrls: {},
+  });
+  const [pickedJsonText, setPickedJsonText] = useState<string | null>(null);
+  const [jsonInspectedTextures, setJsonInspectedTextures] = useState<
+    Record<string, string>
+  >({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,16 +96,72 @@ export function BlockEditorForm({
     [locale],
   );
 
+  useEffect(() => {
+    onTexturePreviewChange?.(modelAsset.texture.previewUrl ?? null);
+  }, [modelAsset.texture.previewUrl, onTexturePreviewChange]);
+
+  useEffect(() => {
+    if (!onDraftPreviewChange) return;
+    const activeObjPath =
+      modelAsset.objSourcePath ??
+      (modelAsset.modelFormat === 'blender_obj' ? initial?.objModelPath ?? null : null);
+    const activeMtlPath =
+      modelAsset.mtlSourcePath ??
+      (modelAsset.modelFormat === 'blender_obj' ? initial?.mtlModelPath ?? null : null);
+
+    onDraftPreviewChange({
+      modelFormat: modelAsset.modelFormat,
+      holdPose: 'one_hand',
+      display,
+      modelJsonOverride:
+        modelAsset.modelFormat === 'blockbench_json' ? pickedJsonText : null,
+      objAssetOverride:
+        modelAsset.modelFormat === 'blender_obj' && activeObjPath
+          ? {
+              objPath: activeObjPath,
+              mtlPath: activeMtlPath,
+              extraTexturePaths: modelAsset.extraTexturePaths,
+              extraTextureUrls: modelAsset.extraTextureUrls,
+            }
+          : null,
+      faceTextureUrls:
+        modelAsset.modelFormat === 'cube_faces' ? modelAsset.facePreviewUrls : null,
+      extraTextureUrls: {
+        ...jsonInspectedTextures,
+        ...modelAsset.extraTextureUrls,
+      },
+    });
+  }, [
+    modelAsset,
+    display,
+    pickedJsonText,
+    jsonInspectedTextures,
+    initial?.objModelPath,
+    initial?.mtlModelPath,
+    onDraftPreviewChange,
+  ]);
+
+  const handleModelJsonPicked = async (path: string) => {
+    try {
+      const [raw, texMap] = await Promise.all([
+        readFile(path),
+        inspectModelTextures({
+          modelJsonPath: path,
+          extraTexturePaths: modelAsset.extraTexturePaths,
+        }).catch(() => ({})),
+      ]);
+      setPickedJsonText(raw);
+      setJsonInspectedTextures(texMap);
+    } catch {
+      setPickedJsonText(null);
+    }
+  };
+
   const handleNameEnChange = (value: string) => {
     setNameEn(value);
     if (!idEdited && !isEditing) {
       setRegistryId(slugifyRegistryId(value, ''));
     }
-  };
-
-  const handleTextureChange = (next: TextureSelection) => {
-    setTexture(next);
-    onTexturePreviewChange?.(next.previewUrl ?? null);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -89,8 +180,16 @@ export function BlockEditorForm({
           : null,
         requiresTool,
         creativeTab,
-        textureSourcePath: texture.sourcePath,
-        textureBase64: texture.base64Data,
+        textureSourcePath: modelAsset.texture.sourcePath,
+        textureBase64: modelAsset.texture.base64Data,
+        modelFormat: modelAsset.modelFormat as BlockModelFormat,
+        faceTextures:
+          modelAsset.modelFormat === 'cube_faces' ? modelAsset.faceTextures : null,
+        modelSourcePath: modelAsset.modelSourcePath,
+        objSourcePath: modelAsset.objSourcePath,
+        mtlSourcePath: modelAsset.mtlSourcePath,
+        extraTexturePaths: modelAsset.extraTexturePaths,
+        display: Object.keys(display).length > 0 ? display : null,
       };
       await onSave(spec);
     } catch (err) {
@@ -140,9 +239,6 @@ export function BlockEditorForm({
               <span className="field-hint">{t.fieldRegistryIdHint}</span>
             )}
           </div>
-        </div>
-
-        <div className="inspector-section">
           <div className="field">
             <label>{t.fieldCreativeTab}</label>
             <ThemedSelect
@@ -152,14 +248,30 @@ export function BlockEditorForm({
               ariaLabel={t.fieldCreativeTab}
             />
           </div>
-
-          <TexturePicker
-            t={t}
-            existingPreviewUrl={initial?.textureDataUrl ?? null}
-            value={texture}
-            onChange={handleTextureChange}
-          />
         </div>
+
+        <ModelAssetSection
+          t={t}
+          locale={locale}
+          kind="block"
+          existingTextureUrl={initial?.textureDataUrl ?? null}
+          existingObjPath={initial?.objModelPath ?? null}
+          existingMtlPath={initial?.mtlModelPath ?? null}
+          value={modelAsset}
+          onChange={setModelAsset}
+          onModelJsonPicked={(p) => {
+            void handleModelJsonPicked(p);
+          }}
+        />
+
+        <DisplayTransformEditor
+          t={t}
+          locale={locale}
+          value={display}
+          activeSlot={activeDisplaySlot}
+          onActiveSlotChange={onActiveDisplaySlotChange}
+          onChange={setDisplay}
+        />
 
         <div className="inspector-section">
           <div className="form-grid-2">

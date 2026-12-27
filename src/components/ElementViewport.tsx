@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import type { Translations } from '../i18n';
 import type {
+  ElementDraftPreview,
   ModElementEntry,
   ModElementKind,
   ModElementsResult,
+  PreviewPoseMode,
   ThemeMode,
 } from '../types';
 import {
@@ -27,6 +29,9 @@ interface ElementViewportProps {
   elements: ModElementsResult | null;
   editing: { kind: ModElementKind; entry: ModElementEntry | null } | null;
   draftTextureUrl: string | null;
+  draftPreview?: ElementDraftPreview | null;
+  poseMode?: PreviewPoseMode;
+  onPoseModeChange?: (mode: PreviewPoseMode) => void;
   modelJsonOverride?: string | null;
   modelRevision?: number;
   loading: boolean;
@@ -40,6 +45,7 @@ const MODE_LABELS: Record<ModelPreviewStatus['mode'], string> = {
   item_generated: 'item/generated',
   item_handheld: 'item/handheld',
   elements: 'elements',
+  forge_obj: 'forge:obj',
 };
 
 export function ElementViewport({
@@ -49,6 +55,9 @@ export function ElementViewport({
   elements,
   editing,
   draftTextureUrl,
+  draftPreview = null,
+  poseMode: controlledPoseMode,
+  onPoseModeChange,
   modelJsonOverride = null,
   modelRevision = 0,
   loading,
@@ -60,27 +69,37 @@ export function ElementViewport({
   const [autoRotate, setAutoRotate] = useState<boolean>(false);
   const [resetSignal, setResetSignal] = useState<number>(0);
   const [modelStatus, setModelStatus] = useState<ModelPreviewStatus | null>(null);
+  const [internalPoseMode, setInternalPoseMode] = useState<PreviewPoseMode>('free');
+
+  const poseMode = controlledPoseMode ?? internalPoseMode;
+  const setPoseMode = (next: PreviewPoseMode) => {
+    setInternalPoseMode(next);
+    onPoseModeChange?.(next);
+  };
 
   const entry = editing?.entry ?? null;
   const kind = editing?.kind ?? null;
   const textureSrc = draftTextureUrl ?? entry?.textureDataUrl ?? null;
 
-  // Map already-loaded mod textures so multi-texture block/custom models resolve in full color.
   const siblingTextures = useMemo<Record<string, string>>(() => {
     const map: Record<string, string> = {};
-    if (!elements) return map;
-    const all = [...elements.items, ...elements.blocks];
-    for (const el of all) {
-      if (!el.textureDataUrl) continue;
-      const rel = `${el.kind}/${el.id}`;
-      map[rel] = el.textureDataUrl;
-      map[el.id] = el.textureDataUrl;
-      if (modId) {
-        map[`${modId}:${rel}`] = el.textureDataUrl;
+    if (elements) {
+      const all = [...elements.items, ...elements.blocks];
+      for (const el of all) {
+        if (!el.textureDataUrl) continue;
+        const rel = `${el.kind}/${el.id}`;
+        map[rel] = el.textureDataUrl;
+        map[el.id] = el.textureDataUrl;
+        if (modId) {
+          map[`${modId}:${rel}`] = el.textureDataUrl;
+        }
       }
     }
+    if (draftPreview?.extraTextureUrls) {
+      Object.assign(map, draftPreview.extraTextureUrls);
+    }
     return map;
-  }, [elements, modId]);
+  }, [elements, modId, draftPreview?.extraTextureUrls]);
 
   const title = entry
     ? entry.nameJa || entry.nameEn || entry.id
@@ -111,8 +130,8 @@ export function ElementViewport({
     return `hardness ${strengthStr}${entry.requiresTool ? ' · tool' : ''}`;
   };
 
-  // For unsaved elements, synthesize a lightweight default model JSON matching the element kind.
   const effectiveModelJsonOverride =
+    draftPreview?.modelJsonOverride ??
     modelJsonOverride ??
     (!entry && kind
       ? JSON.stringify(
@@ -122,11 +141,29 @@ export function ElementViewport({
         )
       : null);
 
+  const effectiveHoldPose = draftPreview?.holdPose ?? entry?.holdPose ?? 'one_hand';
+  const effectiveDisplay = draftPreview?.display ?? entry?.display ?? null;
+  const effectiveObjOverride =
+    draftPreview?.objAssetOverride ??
+    (entry?.modelFormat === 'blender_obj' && entry.objModelPath
+      ? { objPath: entry.objModelPath, mtlPath: entry.mtlModelPath }
+      : null);
+  const effectiveFaceTextures =
+    draftPreview?.faceTextureUrls ?? entry?.faceTextureUrls ?? null;
+
   const modelTypeLabel = modelStatus
     ? MODE_LABELS[modelStatus.mode]
     : kind === 'block'
       ? 'cube_all'
       : 'item/generated';
+
+  const poseButtons: { mode: PreviewPoseMode; label: string }[] = [
+    { mode: 'free', label: t.poseBarFree },
+    { mode: 'firstperson', label: t.poseBarFirstPerson },
+    { mode: 'thirdperson', label: t.poseBarThirdPerson },
+    { mode: 'gui', label: t.poseBarGui },
+    { mode: 'ground', label: t.poseBarGround },
+  ];
 
   return (
     <section
@@ -263,6 +300,21 @@ export function ElementViewport({
               </button>
             </div>
 
+            <div className="viewport-pose-bar" role="tablist" aria-label="Hold Pose Preview">
+              {poseButtons.map((btn) => (
+                <button
+                  key={btn.mode}
+                  type="button"
+                  role="tab"
+                  aria-selected={poseMode === btn.mode}
+                  className={`viewport-ctrl-btn ${poseMode === btn.mode ? 'active' : ''}`}
+                  onClick={() => setPoseMode(btn.mode)}
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
+
             <div className="viewport-3d-canvas-wrap">
               <ModelPreview3D
                 kind={kind}
@@ -278,8 +330,27 @@ export function ElementViewport({
                 autoRotate={autoRotate}
                 resetSignal={resetSignal}
                 noTextureLabel={t.viewportNoTexture}
+                poseMode={poseMode}
+                holdPose={effectiveHoldPose}
+                displayTransforms={effectiveDisplay}
+                objAssetOverride={effectiveObjOverride}
+                faceTextureUrls={effectiveFaceTextures}
                 onStatusChange={setModelStatus}
               />
+
+              {poseMode === 'thirdperson' && (
+                <div className="viewport-pip-frame" aria-hidden="true">
+                  <span className="viewport-pip-label">{t.posePipLabel}</span>
+                </div>
+              )}
+
+              {poseMode === 'gui' && (
+                <div className="viewport-gui-overlay" aria-hidden="true">
+                  <div className="viewport-gui-slot">
+                    <span className="viewport-gui-slot-label">{t.poseGuiSlotLabel}</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="viewport-texture-strip">
@@ -299,6 +370,13 @@ export function ElementViewport({
                   <div className="viewport-texture-meta-top">
                     <span className="viewport-texture-label">{t.viewportTextureLabel}</span>
                     <code className="inline-code viewport-model-tag">{modelTypeLabel}</code>
+                    {kind === 'item' && (
+                      <code className="inline-code viewport-model-tag">
+                        {effectiveHoldPose === 'two_hand'
+                          ? 'CROSSBOW_HOLD'
+                          : 'ArmPose.ITEM'}
+                      </code>
+                    )}
                   </div>
                   <div className="viewport-spec-row">
                     {entry && <span>{renderSpecSummary()}</span>}

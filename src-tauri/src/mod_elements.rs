@@ -1,3 +1,11 @@
+use crate::model_assets::{
+    apply_block_model_asset, apply_item_model_asset, item_hold_pose_class_name,
+    normalize_block_model_format, normalize_hold_pose, normalize_item_model_format,
+    read_item_hold_pose, read_model_meta, remove_item_hold_pose_class, sync_item_hold_pose_class,
+    BlockFaceTextures, BlockModelAssetParams, ItemModelAssetParams, ModelDisplayTransforms,
+    FACE_DIRS,
+};
+use crate::screen_codegen::remove_unused_import;
 use flate2::write::ZlibEncoder;
 use flate2::Compression;
 use serde::{Deserialize, Serialize};
@@ -72,6 +80,20 @@ pub struct ItemSpec {
     pub texture_source_path: Option<String>,
     #[serde(default)]
     pub texture_base64: Option<String>,
+    #[serde(default)]
+    pub hold_pose: Option<String>,
+    #[serde(default)]
+    pub model_format: Option<String>,
+    #[serde(default)]
+    pub model_source_path: Option<String>,
+    #[serde(default)]
+    pub obj_source_path: Option<String>,
+    #[serde(default)]
+    pub mtl_source_path: Option<String>,
+    #[serde(default)]
+    pub extra_texture_paths: Vec<String>,
+    #[serde(default)]
+    pub display: Option<ModelDisplayTransforms>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -92,6 +114,20 @@ pub struct BlockSpec {
     pub texture_source_path: Option<String>,
     #[serde(default)]
     pub texture_base64: Option<String>,
+    #[serde(default)]
+    pub model_format: Option<String>,
+    #[serde(default)]
+    pub face_textures: Option<BlockFaceTextures>,
+    #[serde(default)]
+    pub model_source_path: Option<String>,
+    #[serde(default)]
+    pub obj_source_path: Option<String>,
+    #[serde(default)]
+    pub mtl_source_path: Option<String>,
+    #[serde(default)]
+    pub extra_texture_paths: Vec<String>,
+    #[serde(default)]
+    pub display: Option<ModelDisplayTransforms>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -113,6 +149,12 @@ pub struct ModElementEntry {
     pub strength: Option<f32>,
     pub resistance: Option<f32>,
     pub requires_tool: Option<bool>,
+    pub model_format: String,
+    pub hold_pose: Option<String>,
+    pub display: Option<ModelDisplayTransforms>,
+    pub obj_model_path: Option<String>,
+    pub mtl_model_path: Option<String>,
+    pub face_texture_urls: Option<HashMap<String, String>>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1072,12 +1114,14 @@ fn extract_registry_const(stmt: &str) -> Option<String> {
     }
 }
 
-fn parse_item_statement(stmt: &str) -> Option<(String, String, u32, Option<FoodSpec>, Option<ToolSpec>)> {
+fn parse_item_statement(stmt: &str) -> Option<(String, String, u32, Option<FoodSpec>, Option<ToolSpec>, bool)> {
     if !stmt.contains("ITEMS.register(") || stmt.contains("new BlockItem(") {
         return None;
     }
     let id = extract_quoted_after(stmt, "ITEMS.register(")?;
     let const_name = extract_registry_const(stmt).unwrap_or_else(|| to_const_name(&id));
+    let expected_custom = format!("new {}(", item_hold_pose_class_name(&id));
+    let uses_custom_class = stmt.contains(&expected_custom);
 
     let tool = {
         let tool_mapping = [
@@ -1142,7 +1186,7 @@ fn parse_item_statement(stmt: &str) -> Option<(String, String, u32, Option<FoodS
             .unwrap_or(64)
     };
 
-    Some((id, const_name, max_stack_size, food, tool))
+    Some((id, const_name, max_stack_size, food, tool, uses_custom_class))
 }
 
 fn parse_block_statement(stmt: &str) -> Option<(String, String, f32, Option<f32>, bool)> {
@@ -1165,7 +1209,11 @@ fn parse_block_statement(stmt: &str) -> Option<(String, String, f32, Option<f32>
     Some((id, const_name, strength, resistance, requires_tool))
 }
 
-fn generate_item_statement(spec: &ItemSpec, id: &str) -> Result<String, String> {
+fn generate_item_statement(
+    spec: &ItemSpec,
+    id: &str,
+    custom_class: Option<&str>,
+) -> Result<String, String> {
     let const_name = to_const_name(id);
     let mut props = String::from("new Item.Properties()");
     if let Some(tool) = &spec.tool {
@@ -1176,7 +1224,7 @@ fn generate_item_statement(spec: &ItemSpec, id: &str) -> Result<String, String> 
             props.push_str(".stacksTo(1)");
         }
         let tier_upper = tool.tier.to_ascii_uppercase();
-        let (class_name, dmg_expr) = match tool.tool_type.as_str() {
+        let (default_class, dmg_expr) = match tool.tool_type.as_str() {
             "sword" => ("SwordItem", format!("{}", tool.attack_damage.round() as i32)),
             "pickaxe" => (
                 "PickaxeItem",
@@ -1187,6 +1235,7 @@ fn generate_item_statement(spec: &ItemSpec, id: &str) -> Result<String, String> 
             "hoe" => ("HoeItem", format!("{}", tool.attack_damage.round() as i32)),
             _ => ("PickaxeItem", "1".to_string()),
         };
+        let class_name = custom_class.unwrap_or(default_class);
         return Ok(format!(
             "    public static final RegistryObject<Item> {} =\n            ITEMS.register(\"{}\", () -> new {}(Tiers.{}, {}, {}, {}));\n",
             const_name,
@@ -1216,9 +1265,10 @@ fn generate_item_statement(spec: &ItemSpec, id: &str) -> Result<String, String> 
         props.push_str(&format!(".food({})", builder));
     }
 
+    let class_name = custom_class.unwrap_or("Item");
     Ok(format!(
-        "    public static final RegistryObject<Item> {} =\n            ITEMS.register(\"{}\", () -> new Item({}));\n",
-        const_name, id, props
+        "    public static final RegistryObject<Item> {} =\n            ITEMS.register(\"{}\", () -> new {}({}));\n",
+        const_name, id, class_name, props
     ))
 }
 
@@ -1545,6 +1595,7 @@ pub fn list_mod_elements(project_dir: String) -> Result<ModElementsResult, Strin
                     .or_else(|| creative_map.get(&format!("{}_ITEM", const_name)))
                     .cloned()
                     .unwrap_or_else(|| "NONE".to_string());
+                let meta = read_model_meta(&ctx, ModElementKind::Block, &id);
                 block_ids.insert(id.clone());
                 blocks.push(ModElementEntry {
                     kind: ModElementKind::Block,
@@ -1562,6 +1613,12 @@ pub fn list_mod_elements(project_dir: String) -> Result<ModElementsResult, Strin
                     strength: Some(strength),
                     resistance,
                     requires_tool: Some(requires_tool),
+                    model_format: meta.model_format,
+                    hold_pose: None,
+                    display: meta.display,
+                    obj_model_path: meta.obj_model_path,
+                    mtl_model_path: meta.mtl_model_path,
+                    face_texture_urls: meta.face_texture_urls,
                     id,
                 });
             }
@@ -1589,6 +1646,7 @@ pub fn list_mod_elements(project_dir: String) -> Result<ModElementsResult, Strin
                 .or_else(|| creative_map.get(&format!("{}_ITEM", const_name)))
                 .cloned()
                 .unwrap_or_else(|| "NONE".to_string());
+            let meta = read_model_meta(&ctx, ModElementKind::Block, &id);
             block_ids.insert(id.clone());
             blocks.push(ModElementEntry {
                 kind: ModElementKind::Block,
@@ -1606,6 +1664,12 @@ pub fn list_mod_elements(project_dir: String) -> Result<ModElementsResult, Strin
                 strength: Some(strength),
                 resistance,
                 requires_tool: Some(requires_tool),
+                model_format: meta.model_format,
+                hold_pose: None,
+                display: meta.display,
+                obj_model_path: meta.obj_model_path,
+                mtl_model_path: meta.mtl_model_path,
+                face_texture_urls: meta.face_texture_urls,
                 id,
             });
         }
@@ -1616,7 +1680,8 @@ pub fn list_mod_elements(project_dir: String) -> Result<ModElementsResult, Strin
 
     if let Some((i_start, i_end)) = find_marker_span(&java, MARKER_ITEMS_START, MARKER_ITEMS_END) {
         for stmt in split_java_statements(&java[i_start..i_end]) {
-            if let Some((id, const_name, max_stack_size, food, tool)) = parse_item_statement(&stmt)
+            if let Some((id, const_name, max_stack_size, food, tool, uses_custom_class)) =
+                parse_item_statement(&stmt)
             {
                 if block_ids.contains(&id) {
                     continue;
@@ -1628,6 +1693,12 @@ pub fn list_mod_elements(project_dir: String) -> Result<ModElementsResult, Strin
                     .get(&const_name)
                     .cloned()
                     .unwrap_or_else(|| "NONE".to_string());
+                let meta = read_model_meta(&ctx, ModElementKind::Item, &id);
+                let hold_pose = if uses_custom_class {
+                    read_item_hold_pose(&ctx, &id)
+                } else {
+                    "one_hand".to_string()
+                };
                 item_ids.insert(id.clone());
                 items.push(ModElementEntry {
                     kind: ModElementKind::Item,
@@ -1645,6 +1716,12 @@ pub fn list_mod_elements(project_dir: String) -> Result<ModElementsResult, Strin
                     strength: None,
                     resistance: None,
                     requires_tool: None,
+                    model_format: meta.model_format,
+                    hold_pose: Some(hold_pose),
+                    display: meta.display,
+                    obj_model_path: meta.obj_model_path,
+                    mtl_model_path: meta.mtl_model_path,
+                    face_texture_urls: None,
                     id,
                 });
             }
@@ -1653,7 +1730,9 @@ pub fn list_mod_elements(project_dir: String) -> Result<ModElementsResult, Strin
 
     // Fallback scan for hand-written items outside markers.
     for stmt in &class_stmts {
-        if let Some((id, const_name, max_stack_size, food, tool)) = parse_item_statement(stmt) {
+        if let Some((id, const_name, max_stack_size, food, tool, uses_custom_class)) =
+            parse_item_statement(stmt)
+        {
             if block_ids.contains(&id) || item_ids.contains(&id) {
                 continue;
             }
@@ -1664,6 +1743,12 @@ pub fn list_mod_elements(project_dir: String) -> Result<ModElementsResult, Strin
                 .get(&const_name)
                 .cloned()
                 .unwrap_or_else(|| "NONE".to_string());
+            let meta = read_model_meta(&ctx, ModElementKind::Item, &id);
+            let hold_pose = if uses_custom_class {
+                read_item_hold_pose(&ctx, &id)
+            } else {
+                "one_hand".to_string()
+            };
             item_ids.insert(id.clone());
             items.push(ModElementEntry {
                 kind: ModElementKind::Item,
@@ -1681,6 +1766,12 @@ pub fn list_mod_elements(project_dir: String) -> Result<ModElementsResult, Strin
                 strength: None,
                 resistance: None,
                 requires_tool: None,
+                model_format: meta.model_format,
+                hold_pose: Some(hold_pose),
+                display: meta.display,
+                obj_model_path: meta.obj_model_path,
+                mtl_model_path: meta.mtl_model_path,
+                face_texture_urls: None,
                 id,
             });
         }
@@ -1706,6 +1797,8 @@ pub fn upsert_mod_item(
     let id = validate_element_id(&item_spec.id)?;
     let tab = normalize_creative_tab(&item_spec.creative_tab)?;
     let const_name = to_const_name(&id);
+    let hold_pose = normalize_hold_pose(item_spec.hold_pose.as_deref());
+    let model_format = normalize_item_model_format(item_spec.model_format.as_deref());
 
     let name_en = if item_spec.name_en.trim().is_empty() {
         item_spec.name_ja.trim().to_string()
@@ -1728,23 +1821,46 @@ pub fn upsert_mod_item(
 
     ensure_main_class_scaffolding(&mut java, false, true, true)?;
 
+    let mut written_files: Vec<String> = Vec::new();
+    let mut base_class = "Item";
+    let is_tool = item_spec.tool.is_some();
+
     if item_spec.food.is_some() {
         ensure_imports(&mut java, &["net.minecraft.world.food.FoodProperties"]);
     }
     if let Some(tool) = &item_spec.tool {
         let validated_tool = validate_tool_spec(tool)?;
-        let tool_import = match validated_tool.tool_type.as_str() {
-            "sword" => "net.minecraft.world.item.SwordItem",
-            "pickaxe" => "net.minecraft.world.item.PickaxeItem",
-            "axe" => "net.minecraft.world.item.AxeItem",
-            "shovel" => "net.minecraft.world.item.ShovelItem",
-            "hoe" => "net.minecraft.world.item.HoeItem",
-            _ => "net.minecraft.world.item.PickaxeItem",
+        let (t_class, tool_import) = match validated_tool.tool_type.as_str() {
+            "sword" => ("SwordItem", "net.minecraft.world.item.SwordItem"),
+            "pickaxe" => ("PickaxeItem", "net.minecraft.world.item.PickaxeItem"),
+            "axe" => ("AxeItem", "net.minecraft.world.item.AxeItem"),
+            "shovel" => ("ShovelItem", "net.minecraft.world.item.ShovelItem"),
+            "hoe" => ("HoeItem", "net.minecraft.world.item.HoeItem"),
+            _ => ("PickaxeItem", "net.minecraft.world.item.PickaxeItem"),
         };
+        base_class = t_class;
         ensure_imports(&mut java, &["net.minecraft.world.item.Tiers", tool_import]);
     }
 
-    let stmt = generate_item_statement(&item_spec, &id)?;
+    // Generate or update marker-protected Forge 1.20.1 Item subclass when two_hand is selected
+    // (or when a subclass file already exists, preserving user code inside it).
+    let custom_class_name = item_hold_pose_class_name(&id);
+    let existing_subclass = ctx
+        .main_file
+        .parent()
+        .map(|d| d.join("item").join(format!("{}.java", custom_class_name)))
+        .is_some_and(|p| p.is_file());
+    let custom_class_arg = if hold_pose == "two_hand" || existing_subclass {
+        let (fqcn, class_path) =
+            sync_item_hold_pose_class(&ctx, &id, &hold_pose, base_class, is_tool)?;
+        ensure_imports(&mut java, &[fqcn.as_str()]);
+        written_files.push(class_path.to_string_lossy().to_string());
+        Some(custom_class_name.as_str())
+    } else {
+        None
+    };
+
+    let stmt = generate_item_statement(&item_spec, &id, custom_class_arg)?;
     upsert_marker_statements(
         &mut java,
         MARKER_ITEMS_START,
@@ -1762,48 +1878,39 @@ pub fn upsert_mod_item(
     };
     fs::write(&ctx.main_file, final_java)
         .map_err(|e| format!("Failed to write {:?}: {}", ctx.main_file, e))?;
+    written_files.push(ctx.main_file.to_string_lossy().to_string());
+
+    apply_item_model_asset(
+        &ctx,
+        &id,
+        &ItemModelAssetParams {
+            model_format: &model_format,
+            is_tool,
+            texture_source_path: item_spec.texture_source_path.as_deref(),
+            texture_base64: item_spec.texture_base64.as_deref(),
+            model_source_path: item_spec.model_source_path.as_deref(),
+            obj_source_path: item_spec.obj_source_path.as_deref(),
+            mtl_source_path: item_spec.mtl_source_path.as_deref(),
+            extra_texture_paths: &item_spec.extra_texture_paths,
+            display: item_spec.display.as_ref(),
+        },
+        &mut written_files,
+    )?;
 
     let assets = assets_root(&ctx);
-    let model_path = assets.join("models/item").join(format!("{}.json", id));
-    let model_parent = if item_spec.tool.is_some() {
-        "minecraft:item/handheld"
-    } else {
-        "minecraft:item/generated"
-    };
-    let model_json = serde_json::json!({
-        "parent": model_parent,
-        "textures": {
-            "layer0": format!("{}:item/{}", ctx.mod_id, id)
-        }
-    });
-    write_json_pretty(&model_path, &model_json)?;
-
     let lang_key = format!("item.{}.{}", ctx.mod_id, id);
     let ja_path = assets.join("lang/ja_jp.json");
     let en_path = assets.join("lang/en_us.json");
     merge_lang_key(&ja_path, &lang_key, &name_ja)?;
     merge_lang_key(&en_path, &lang_key, &name_en)?;
-
-    let tex_path = assets.join("textures/item").join(format!("{}.png", id));
-    write_texture_png(
-        &tex_path,
-        &id,
-        ModElementKind::Item,
-        item_spec.texture_source_path.as_deref(),
-        item_spec.texture_base64.as_deref(),
-    )?;
+    written_files.push(ja_path.to_string_lossy().to_string());
+    written_files.push(en_path.to_string_lossy().to_string());
 
     Ok(UpsertElementResult {
         id,
         kind: ModElementKind::Item,
         main_file: ctx.main_file.to_string_lossy().to_string(),
-        written_files: vec![
-            ctx.main_file.to_string_lossy().to_string(),
-            model_path.to_string_lossy().to_string(),
-            ja_path.to_string_lossy().to_string(),
-            en_path.to_string_lossy().to_string(),
-            tex_path.to_string_lossy().to_string(),
-        ],
+        written_files,
     })
 }
 
@@ -1817,6 +1924,7 @@ pub fn upsert_mod_block(
     let tab = normalize_creative_tab(&block_spec.creative_tab)?;
     let const_name = to_const_name(&id);
     let item_const = format!("{}_ITEM", const_name);
+    let model_format = normalize_block_model_format(block_spec.model_format.as_deref());
 
     let name_en = if block_spec.name_en.trim().is_empty() {
         block_spec.name_ja.trim().to_string()
@@ -1861,65 +1969,39 @@ pub fn upsert_mod_block(
     fs::write(&ctx.main_file, final_java)
         .map_err(|e| format!("Failed to write {:?}: {}", ctx.main_file, e))?;
 
+    let mut written_files = vec![ctx.main_file.to_string_lossy().to_string()];
+
+    apply_block_model_asset(
+        &ctx,
+        &id,
+        &BlockModelAssetParams {
+            model_format: &model_format,
+            texture_source_path: block_spec.texture_source_path.as_deref(),
+            texture_base64: block_spec.texture_base64.as_deref(),
+            face_textures: block_spec.face_textures.as_ref(),
+            model_source_path: block_spec.model_source_path.as_deref(),
+            obj_source_path: block_spec.obj_source_path.as_deref(),
+            mtl_source_path: block_spec.mtl_source_path.as_deref(),
+            extra_texture_paths: &block_spec.extra_texture_paths,
+            display: block_spec.display.as_ref(),
+        },
+        &mut written_files,
+    )?;
+
     let assets = assets_root(&ctx);
-    let block_model_path = assets.join("models/block").join(format!("{}.json", id));
-    let item_model_path = assets.join("models/item").join(format!("{}.json", id));
-    let blockstate_path = assets.join("blockstates").join(format!("{}.json", id));
-
-    write_json_pretty(
-        &block_model_path,
-        &serde_json::json!({
-            "parent": "minecraft:block/cube_all",
-            "textures": {
-                "all": format!("{}:block/{}", ctx.mod_id, id)
-            }
-        }),
-    )?;
-    write_json_pretty(
-        &item_model_path,
-        &serde_json::json!({
-            "parent": format!("{}:block/{}", ctx.mod_id, id)
-        }),
-    )?;
-    write_json_pretty(
-        &blockstate_path,
-        &serde_json::json!({
-            "variants": {
-                "": {
-                    "model": format!("{}:block/{}", ctx.mod_id, id)
-                }
-            }
-        }),
-    )?;
-
     let lang_key = format!("block.{}.{}", ctx.mod_id, id);
     let ja_path = assets.join("lang/ja_jp.json");
     let en_path = assets.join("lang/en_us.json");
     merge_lang_key(&ja_path, &lang_key, &name_ja)?;
     merge_lang_key(&en_path, &lang_key, &name_en)?;
-
-    let tex_path = assets.join("textures/block").join(format!("{}.png", id));
-    write_texture_png(
-        &tex_path,
-        &id,
-        ModElementKind::Block,
-        block_spec.texture_source_path.as_deref(),
-        block_spec.texture_base64.as_deref(),
-    )?;
+    written_files.push(ja_path.to_string_lossy().to_string());
+    written_files.push(en_path.to_string_lossy().to_string());
 
     Ok(UpsertElementResult {
         id,
         kind: ModElementKind::Block,
         main_file: ctx.main_file.to_string_lossy().to_string(),
-        written_files: vec![
-            ctx.main_file.to_string_lossy().to_string(),
-            block_model_path.to_string_lossy().to_string(),
-            item_model_path.to_string_lossy().to_string(),
-            blockstate_path.to_string_lossy().to_string(),
-            ja_path.to_string_lossy().to_string(),
-            en_path.to_string_lossy().to_string(),
-            tex_path.to_string_lossy().to_string(),
-        ],
+        written_files,
     })
 }
 
@@ -1945,6 +2027,10 @@ pub fn delete_mod_element(
                 statement_matches_element(s, "ITEMS.register(", &id, &const_name)
             })?;
             update_creative_tab_marker(&mut java, &const_name, &[], None)?;
+            if let Some(fqcn) = remove_item_hold_pose_class(&ctx, &id) {
+                let class_name = item_hold_pose_class_name(&id);
+                remove_unused_import(&mut java, &fqcn, &class_name);
+            }
         }
         ModElementKind::Block => {
             remove_marker_statements(&mut java, MARKER_BLOCKS_START, MARKER_BLOCKS_END, |s| {
@@ -1971,18 +2057,31 @@ pub fn delete_mod_element(
     remove_lang_key(&assets.join("lang/ja_jp.json"), &lang_key)?;
     remove_lang_key(&assets.join("lang/en_us.json"), &lang_key)?;
 
-    let to_remove = match kind {
+    let mut to_remove = match kind {
         ModElementKind::Item => vec![
             assets.join("models/item").join(format!("{}.json", id)),
+            assets.join("models/item").join(format!("{}.obj", id)),
+            assets.join("models/item").join(format!("{}.mtl", id)),
             assets.join("textures/item").join(format!("{}.png", id)),
         ],
         ModElementKind::Block => vec![
             assets.join("models/item").join(format!("{}.json", id)),
             assets.join("models/block").join(format!("{}.json", id)),
+            assets.join("models/block").join(format!("{}.obj", id)),
+            assets.join("models/block").join(format!("{}.mtl", id)),
             assets.join("blockstates").join(format!("{}.json", id)),
             assets.join("textures/block").join(format!("{}.png", id)),
         ],
     };
+    if kind == ModElementKind::Block {
+        for &dir in FACE_DIRS {
+            to_remove.push(
+                assets
+                    .join("textures/block")
+                    .join(format!("{}_{}.png", id, dir)),
+            );
+        }
+    }
 
     for path in to_remove {
         if path.is_file() {
