@@ -10,12 +10,13 @@ import { clampWidgetCoord, createWidgetForScreen } from '../lib/screens';
 import type {
   ModScreenEntry,
   ScreenDraft,
+  ScreenViewMode,
   ScreenWidget,
   ScreenWidgetType,
 } from '../types';
 import { FileTextIcon, GridIcon, ScreenIcon } from './Icons';
 
-type ZoomLevel = 1 | 2 | 3;
+export type ScreenZoomLevel = 1 | 2 | 3;
 
 interface DragState {
   widgetId: string;
@@ -28,12 +29,139 @@ interface DragState {
   h: number;
 }
 
+export interface ScreenBuilderHeaderProps {
+  t: Translations;
+  modId: string;
+  entry: ModScreenEntry | null;
+  draft: ScreenDraft;
+  viewMode: ScreenViewMode;
+  onViewModeChange: (mode: ScreenViewMode) => void;
+  zoom: ScreenZoomLevel;
+  onZoomChange: (zoom: ScreenZoomLevel) => void;
+  snapGrid: boolean;
+  onToggleSnapGrid: () => void;
+  onOpenJson: (filePath: string) => void;
+}
+
+export function ScreenBuilderHeader({
+  t,
+  modId,
+  entry,
+  draft,
+  viewMode,
+  onViewModeChange,
+  zoom,
+  onZoomChange,
+  snapGrid,
+  onToggleSnapGrid,
+  onOpenJson,
+}: ScreenBuilderHeaderProps) {
+  const title = draft.title.trim() || entry?.id || t.screenNewTitle;
+  const registryLabel = entry
+    ? modId
+      ? `${modId}:${entry.id}`
+      : entry.id
+    : null;
+  const showCanvasControls = viewMode !== 'code';
+
+  return (
+    <div className="viewport-toolbar screen-toolbar">
+      <div className="viewport-toolbar-left">
+        <span className="viewport-kind-pill">
+          <ScreenIcon size={11} />
+          <span>SCREEN</span>
+        </span>
+        <span className="viewport-title">{title}</span>
+        {registryLabel && (
+          <code className="inline-code viewport-id">{registryLabel}</code>
+        )}
+        <span className="flat-tag">
+          {draft.width}×{draft.height}
+        </span>
+      </div>
+
+      <div className="viewport-toolbar-right screen-toolbar-controls">
+        <div
+          className="viewport-mode-switch"
+          role="tablist"
+          aria-label={t.screenViewModeLabel}
+        >
+          {(['gui', 'split', 'code'] as ScreenViewMode[]).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              role="tab"
+              aria-selected={viewMode === mode}
+              className={`viewport-mode-btn ${viewMode === mode ? 'active' : ''}`}
+              onClick={() => onViewModeChange(mode)}
+            >
+              {mode === 'gui'
+                ? t.modeGui
+                : mode === 'split'
+                  ? t.screenModeSplit
+                  : t.modeCode}
+            </button>
+          ))}
+        </div>
+
+        {showCanvasControls && (
+          <>
+            <div className="viewport-mode-switch" role="group" aria-label="Zoom">
+              {([1, 2, 3] as ScreenZoomLevel[]).map((z) => (
+                <button
+                  key={z}
+                  type="button"
+                  className={`viewport-mode-btn ${zoom === z ? 'active' : ''}`}
+                  aria-pressed={zoom === z}
+                  onClick={() => onZoomChange(z)}
+                >
+                  {z}x
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className={`btn btn-compact ${snapGrid ? 'is-toggled' : ''}`}
+              aria-pressed={snapGrid}
+              onClick={onToggleSnapGrid}
+              title={t.screenSnapGrid}
+            >
+              <GridIcon size={12} />
+              <span>{t.screenSnapGrid}</span>
+            </button>
+          </>
+        )}
+
+        {entry && (
+          <button
+            type="button"
+            className="btn btn-compact"
+            onClick={() => onOpenJson(entry.filePath)}
+            title={entry.filePath}
+          >
+            <FileTextIcon size={12} />
+            <span>{t.openJson}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 interface ScreenCanvasViewportProps {
   t: Translations;
   modId: string;
   entry: ModScreenEntry | null;
   draft: ScreenDraft;
   selectedWidgetId: string | null;
+  zoom?: ScreenZoomLevel;
+  snapGrid?: boolean;
+  hideHeader?: boolean;
+  viewMode?: ScreenViewMode;
+  onViewModeChange?: (mode: ScreenViewMode) => void;
+  onZoomChange?: (zoom: ScreenZoomLevel) => void;
+  onToggleSnapGrid?: () => void;
   onSelectWidget: (id: string | null) => void;
   onChangeDraft: (updater: (prev: ScreenDraft) => ScreenDraft) => void;
   onOpenJson: (filePath: string) => void;
@@ -176,23 +304,31 @@ export function ScreenCanvasViewport({
   entry,
   draft,
   selectedWidgetId,
+  zoom: zoomProp,
+  snapGrid: snapGridProp,
+  hideHeader = false,
+  viewMode = 'gui',
+  onViewModeChange,
+  onZoomChange,
+  onToggleSnapGrid,
   onSelectWidget,
   onChangeDraft,
   onOpenJson,
 }: ScreenCanvasViewportProps) {
-  const [zoom, setZoom] = useState<ZoomLevel>(2);
-  const [snapGrid, setSnapGrid] = useState<boolean>(false);
+  const [internalZoom, setInternalZoom] = useState<ScreenZoomLevel>(2);
+  const [internalSnapGrid, setInternalSnapGrid] = useState<boolean>(false);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const panelCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
+  const zoom = zoomProp ?? internalZoom;
+  const snapGrid = snapGridProp ?? internalSnapGrid;
+  const handleZoomChange = onZoomChange ?? setInternalZoom;
+  const handleToggleSnapGrid =
+    onToggleSnapGrid ?? (() => setInternalSnapGrid((prev) => !prev));
+
   const isUnmanaged = Boolean(entry && !entry.managed);
   const title = draft.title.trim() || entry?.id || t.screenNewTitle;
-  const registryLabel = entry
-    ? modId
-      ? `${modId}:${entry.id}`
-      : entry.id
-    : null;
 
   useEffect(() => {
     const canvas = panelCanvasRef.current;
@@ -305,60 +441,21 @@ export function ScreenCanvasViewport({
   return (
     <section className="viewport-pane screen-viewport" aria-label={title}>
       {/* Top Noir Monochrome Chrome Toolbar */}
-      <div className="viewport-toolbar screen-toolbar">
-        <div className="viewport-toolbar-left">
-          <span className="viewport-kind-pill">
-            <ScreenIcon size={11} />
-            <span>SCREEN</span>
-          </span>
-          <span className="viewport-title">{title}</span>
-          {registryLabel && (
-            <code className="inline-code viewport-id">{registryLabel}</code>
-          )}
-          <span className="flat-tag">
-            {draft.width}×{draft.height}
-          </span>
-        </div>
-
-        <div className="viewport-toolbar-right screen-toolbar-controls">
-          <div className="viewport-mode-switch" role="group" aria-label="Zoom">
-            {([1, 2, 3] as ZoomLevel[]).map((z) => (
-              <button
-                key={z}
-                type="button"
-                className={`viewport-mode-btn ${zoom === z ? 'active' : ''}`}
-                aria-pressed={zoom === z}
-                onClick={() => setZoom(z)}
-              >
-                {z}x
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            className={`btn btn-compact ${snapGrid ? 'is-toggled' : ''}`}
-            aria-pressed={snapGrid}
-            onClick={() => setSnapGrid((prev) => !prev)}
-            title={t.screenSnapGrid}
-          >
-            <GridIcon size={12} />
-            <span>{t.screenSnapGrid}</span>
-          </button>
-
-          {entry && (
-            <button
-              type="button"
-              className="btn btn-compact"
-              onClick={() => onOpenJson(entry.filePath)}
-              title={entry.filePath}
-            >
-              <FileTextIcon size={12} />
-              <span>{t.openJson}</span>
-            </button>
-          )}
-        </div>
-      </div>
+      {!hideHeader && (
+        <ScreenBuilderHeader
+          t={t}
+          modId={modId}
+          entry={entry}
+          draft={draft}
+          viewMode={viewMode}
+          onViewModeChange={onViewModeChange ?? (() => {})}
+          zoom={zoom}
+          onZoomChange={handleZoomChange}
+          snapGrid={snapGrid}
+          onToggleSnapGrid={handleToggleSnapGrid}
+          onOpenJson={onOpenJson}
+        />
+      )}
 
       {/* Compact Monochrome Widget Add Bar */}
       {!isUnmanaged && (

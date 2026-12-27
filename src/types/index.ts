@@ -265,6 +265,9 @@ export interface ScreenSpec {
   widgets: ScreenWidget[];
 }
 
+export type ScreenViewMode = 'gui' | 'split' | 'code';
+export type ScreenJavaTab = 'screen' | 'menu';
+
 export interface ModScreenEntry {
   id: string;
   title: string;
@@ -274,6 +277,10 @@ export interface ModScreenEntry {
   filePath: string;
   texturePath: string;
   textureDataUrl: string | null;
+  className: string;
+  modMenusPath: string;
+  menuClassPath: string;
+  screenClassPath: string;
   managed: boolean;
   rawJson: string;
 }
@@ -291,6 +298,11 @@ export interface UpsertScreenResult {
   texturePath: string;
   textureDataUrl: string;
   json: string;
+  className: string;
+  modMenusPath: string;
+  menuClassPath: string;
+  screenClassPath: string;
+  writtenFiles: string[];
 }
 
 export interface ScreenDraft {

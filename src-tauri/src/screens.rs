@@ -2,6 +2,9 @@ use crate::mod_elements::{
     assets_root, base64_encode, encode_rgba_png, resolve_project_context, validate_element_id,
     write_json_pretty, ProjectContext,
 };
+use crate::screen_codegen::{
+    remove_screen_java_files, resolve_screen_java_paths, sync_screen_java_files, ScreenJavaPaths,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::fs;
@@ -58,6 +61,10 @@ pub struct ModScreenEntry {
     pub file_path: String,
     pub texture_path: String,
     pub texture_data_url: Option<String>,
+    pub class_name: String,
+    pub mod_menus_path: String,
+    pub menu_class_path: String,
+    pub screen_class_path: String,
     pub managed: bool,
     pub raw_json: String,
 }
@@ -79,6 +86,11 @@ pub struct UpsertScreenResult {
     pub texture_path: String,
     pub texture_data_url: String,
     pub json: String,
+    pub class_name: String,
+    pub mod_menus_path: String,
+    pub menu_class_path: String,
+    pub screen_class_path: String,
+    pub written_files: Vec<String>,
 }
 
 fn default_screen_width() -> u32 {
@@ -224,11 +236,21 @@ fn parse_screen_file(
     id: &str,
     file_path: &PathBuf,
     texture_path: &PathBuf,
+    java_paths: Option<&ScreenJavaPaths>,
     raw_json: String,
 ) -> ModScreenEntry {
     let file_path_str = file_path.to_string_lossy().to_string();
     let texture_path_str = texture_path.to_string_lossy().to_string();
     let texture_data_url = read_png_data_url(texture_path);
+    let (class_name, mod_menus_path, menu_class_path, screen_class_path) = match java_paths {
+        Some(p) => (
+            p.class_name.clone(),
+            p.mod_menus_path.to_string_lossy().to_string(),
+            p.menu_path.to_string_lossy().to_string(),
+            p.screen_path.to_string_lossy().to_string(),
+        ),
+        None => (String::new(), String::new(), String::new(), String::new()),
+    };
 
     let Ok(parsed) = serde_json::from_str::<ScreenSpec>(&raw_json) else {
         return ModScreenEntry {
@@ -240,6 +262,10 @@ fn parse_screen_file(
             file_path: file_path_str,
             texture_path: texture_path_str,
             texture_data_url,
+            class_name,
+            mod_menus_path,
+            menu_class_path,
+            screen_class_path,
             managed: false,
             raw_json,
         };
@@ -281,6 +307,10 @@ fn parse_screen_file(
         file_path: file_path_str,
         texture_path: texture_path_str,
         texture_data_url,
+        class_name,
+        mod_menus_path,
+        menu_class_path,
+        screen_class_path,
         managed,
         raw_json,
     }
@@ -489,7 +519,8 @@ pub fn list_mod_screens(project_dir: String) -> Result<ModScreensResult, String>
         for (id, path) in files {
             let raw = fs::read_to_string(&path).unwrap_or_default();
             let tex_path = textures_dir.join(format!("{}.png", id));
-            screens.push(parse_screen_file(&id, &path, &tex_path, raw));
+            let java_paths = resolve_screen_java_paths(&ctx, &id).ok();
+            screens.push(parse_screen_file(&id, &path, &tex_path, java_paths.as_ref(), raw));
         }
     }
 
@@ -510,6 +541,10 @@ pub fn upsert_mod_screen(
     let id = validate_element_id(&screen_spec.id)?;
     let (json_val, normalized) = build_screen_json(&screen_spec, &id)?;
 
+    // Sync marker-protected Forge 1.20.1 Java files before writing JSON/PNG
+    // so a missing marker fails cleanly without partial asset writes.
+    let java_res = sync_screen_java_files(&ctx, &id, &normalized)?;
+
     let layout_path = layouts_dir_path(&ctx).join(format!("{}.json", id));
     write_json_pretty(&layout_path, &json_val)?;
 
@@ -526,12 +561,25 @@ pub fn upsert_mod_screen(
         .map_err(|e| format!("Failed to serialize screen JSON: {}", e))?;
     json.push('\n');
 
+    let mut written_files = vec![
+        layout_path.to_string_lossy().to_string(),
+        tex_path.to_string_lossy().to_string(),
+    ];
+    for p in java_res.written_files {
+        written_files.push(p.to_string_lossy().to_string());
+    }
+
     Ok(UpsertScreenResult {
         id,
         file_path: layout_path.to_string_lossy().to_string(),
         texture_path: tex_path.to_string_lossy().to_string(),
         texture_data_url: format!("data:image/png;base64,{}", base64_encode(&png_bytes)),
         json,
+        class_name: java_res.class_name,
+        mod_menus_path: java_res.mod_menus_path.to_string_lossy().to_string(),
+        menu_class_path: java_res.menu_path.to_string_lossy().to_string(),
+        screen_class_path: java_res.screen_path.to_string_lossy().to_string(),
+        written_files,
     })
 }
 
@@ -539,6 +587,8 @@ pub fn upsert_mod_screen(
 pub fn delete_mod_screen(project_dir: String, id: String) -> Result<(), String> {
     let ctx = resolve_project_context(&project_dir)?;
     let id = validate_element_id(&id)?;
+
+    remove_screen_java_files(&ctx, &id)?;
 
     let layout_path = layouts_dir_path(&ctx).join(format!("{}.json", id));
     if layout_path.is_file() {

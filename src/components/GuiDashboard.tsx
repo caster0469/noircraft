@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Locale, Translations } from '../i18n';
 import {
   createEmptyRecipeDraft,
@@ -31,14 +31,21 @@ import type {
   ProjectMeta,
   RecipeDraft,
   ScreenDraft,
+  ScreenJavaTab,
+  ScreenViewMode,
   ThemeMode,
 } from '../types';
 import { ElementViewport } from './ElementViewport';
 import { PropertiesInspector } from './PropertiesInspector';
 import { RecipeInspector } from './RecipeInspector';
 import { RecipeViewport } from './RecipeViewport';
-import { ScreenCanvasViewport } from './ScreenCanvasViewport';
+import {
+  ScreenBuilderHeader,
+  ScreenCanvasViewport,
+  type ScreenZoomLevel,
+} from './ScreenCanvasViewport';
 import { ScreenInspector } from './ScreenInspector';
+import { ScreenJavaPane } from './ScreenJavaPane';
 
 interface GuiDashboardProps {
   t: Translations;
@@ -105,6 +112,12 @@ export function GuiDashboard({
   const [recipeSaving, setRecipeSaving] = useState(false);
   const [screenSaving, setScreenSaving] = useState(false);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
+  const [screenViewMode, setScreenViewMode] = useState<ScreenViewMode>('gui');
+  const [screenJavaTab, setScreenJavaTab] = useState<ScreenJavaTab>('screen');
+  const [screenZoom, setScreenZoom] = useState<ScreenZoomLevel>(2);
+  const [screenSnapGrid, setScreenSnapGrid] = useState<boolean>(false);
+  const [javaPaneRefreshKey, setJavaPaneRefreshKey] = useState<number>(0);
+  const javaFlushRef = useRef<(() => Promise<void>) | null>(null);
 
   const modId =
     elements?.modId ?? recipes?.modId ?? screens?.modId ?? projectMeta?.modId ?? '';
@@ -346,6 +359,10 @@ export function GuiDashboard({
     setError(null);
     setScreenSaving(true);
     try {
+      // Flush any unsaved edits in the Split Java editor so user code outside markers is preserved.
+      if (javaFlushRef.current) {
+        await javaFlushRef.current();
+      }
       const res = await upsertModScreen(projectDir, {
         id: trimmedId,
         title: screenDraft.title.trim() || trimmedId,
@@ -356,7 +373,7 @@ export function GuiDashboard({
       setNotice(t.screenSavedHint);
       onLog(
         'system',
-        `[M2-1] Saved screen '${modId}:${res.id}' (${res.filePath}, ${res.texturePath})`,
+        `[M2-2] Saved screen '${modId}:${res.id}' (${res.writtenFiles.length} files updated)`,
       );
       onElementsChanged();
       const updated = await onReloadScreens();
@@ -365,6 +382,7 @@ export function GuiDashboard({
         onSetEditingScreen({ entry: savedEntry });
         setScreenDraft(screenEntryToDraft(savedEntry));
       }
+      setJavaPaneRefreshKey((prev) => prev + 1);
     } catch (err) {
       setError(String(err));
     } finally {
@@ -386,7 +404,7 @@ export function GuiDashboard({
       await deleteModScreen(projectDir, target.id);
       setNotice(null);
       setSelectedWidgetId(null);
-      onLog('system', `[M2-1] Deleted screen '${modId}:${target.id}'`);
+      onLog('system', `[M2-2] Deleted screen '${modId}:${target.id}'`);
       onElementsChanged();
       const updated = await onReloadScreens();
       const nextScreen = updated?.screens[0] ?? null;
@@ -419,16 +437,56 @@ export function GuiDashboard({
   if (editingScreen) {
     return (
       <div className="gui-workspace">
-        <ScreenCanvasViewport
-          t={t}
-          modId={modId}
-          entry={editingScreen.entry}
-          draft={screenDraft}
-          selectedWidgetId={selectedWidgetId}
-          onSelectWidget={setSelectedWidgetId}
-          onChangeDraft={setScreenDraft}
-          onOpenJson={onOpenCodeFile}
-        />
+        <div className="screen-builder-main">
+          <ScreenBuilderHeader
+            t={t}
+            modId={modId}
+            entry={editingScreen.entry}
+            draft={screenDraft}
+            viewMode={screenViewMode}
+            onViewModeChange={setScreenViewMode}
+            zoom={screenZoom}
+            onZoomChange={setScreenZoom}
+            snapGrid={screenSnapGrid}
+            onToggleSnapGrid={() => setScreenSnapGrid((prev) => !prev)}
+            onOpenJson={onOpenCodeFile}
+          />
+
+          <div
+            className={`screen-builder-body ${screenViewMode === 'split' ? 'is-split' : ''}`}
+          >
+            {screenViewMode !== 'code' && (
+              <ScreenCanvasViewport
+                t={t}
+                modId={modId}
+                entry={editingScreen.entry}
+                draft={screenDraft}
+                selectedWidgetId={selectedWidgetId}
+                zoom={screenZoom}
+                snapGrid={screenSnapGrid}
+                hideHeader
+                onSelectWidget={setSelectedWidgetId}
+                onChangeDraft={setScreenDraft}
+                onOpenJson={onOpenCodeFile}
+              />
+            )}
+
+            {screenViewMode !== 'gui' && (
+              <ScreenJavaPane
+                t={t}
+                projectDir={projectDir}
+                entry={editingScreen.entry}
+                activeTab={screenJavaTab}
+                onChangeTab={setScreenJavaTab}
+                refreshKey={javaPaneRefreshKey}
+                flushRef={javaFlushRef}
+                onOpenFullFile={onOpenCodeFile}
+                onFileSaved={() => onElementsChanged()}
+                onLog={onLog}
+              />
+            )}
+          </div>
+        </div>
 
         <ScreenInspector
           t={t}

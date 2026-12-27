@@ -4,6 +4,7 @@ mod gradle;
 mod jdk;
 mod mod_elements;
 mod recipes;
+mod screen_codegen;
 mod screens;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

@@ -3304,6 +3304,143 @@ svg {
   color: var(--muted);
 }
 
+/* ============================================================
+   M2-2 Split GUI + Code View & Live Java Pane
+   ============================================================ */
+
+.screen-builder-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--background);
+}
+
+.screen-builder-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.screen-builder-body.is-split .screen-viewport {
+  flex: 1 1 52%;
+  min-width: 240px;
+}
+
+.screen-java-pane {
+  flex: 1 1 48%;
+  min-width: 260px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  overflow: hidden;
+}
+
+.screen-builder-body.is-split .screen-java-pane {
+  border-left: 1px solid var(--border);
+}
+
+.screen-java-header {
+  height: 32px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-right: 8px;
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--border);
+}
+
+.screen-java-tabs {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.screen-java-tab {
+  height: 100%;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  border-right: 1px solid var(--border);
+  background: transparent;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.screen-java-tab:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.screen-java-tab.active {
+  background: var(--background);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 var(--focus);
+}
+
+.screen-java-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.screen-java-textarea {
+  font-size: 12px;
+  line-height: 1.55;
+  padding: 10px 12px;
+}
+
+.screen-java-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.screen-java-strip {
+  font-size: 10.5px;
+}
+
+.screen-java-path {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screen-java-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .screen-builder-body.is-split {
+    flex-direction: column;
+  }
+  .screen-builder-body.is-split .screen-java-pane {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+
 @media (max-width: 900px) {
   .gui-workspace {
     flex-direction: column;
