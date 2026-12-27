@@ -3,6 +3,7 @@ mod fs_ops;
 mod gradle;
 mod jdk;
 mod mod_elements;
+mod model_assets;
 mod projectile_codegen;
 mod projectiles;
 mod recipes;
@@ -29,6 +30,9 @@ pub fn run() {
             mod_elements::upsert_mod_item,
             mod_elements::upsert_mod_block,
             mod_elements::delete_mod_element,
+            model_assets::read_binary_png_data_url,
+            model_assets::load_obj_asset_bundle,
+            model_assets::inspect_model_textures,
             recipes::list_mod_recipes,
             recipes::upsert_mod_recipe,
             recipes::delete_mod_recipe,

@@ -1,6 +1,8 @@
 import type { Locale, Translations } from '../i18n';
 import type {
   BlockSpec,
+  DisplayTransformSlot,
+  ElementDraftPreview,
   ItemSpec,
   ModElementEntry,
   ModElementKind,
@@ -14,6 +16,8 @@ interface PropertiesInspectorProps {
   locale: Locale;
   modId: string;
   editing: { kind: ModElementKind; entry: ModElementEntry | null } | null;
+  activeDisplaySlot?: DisplayTransformSlot;
+  onActiveDisplaySlotChange?: (slot: DisplayTransformSlot) => void;
   notice: string | null;
   error: string | null;
   onDismissNotice: () => void;
@@ -24,6 +28,7 @@ interface PropertiesInspectorProps {
   onDelete: (entry: ModElementEntry) => Promise<void>;
   onOpenCodeFile: (filePath: string) => void;
   onTexturePreviewChange: (url: string | null) => void;
+  onDraftPreviewChange?: (preview: ElementDraftPreview) => void;
 }
 
 export function PropertiesInspector({
@@ -31,6 +36,8 @@ export function PropertiesInspector({
   locale,
   modId,
   editing,
+  activeDisplaySlot,
+  onActiveDisplaySlotChange,
   notice,
   error,
   onDismissNotice,
@@ -41,6 +48,7 @@ export function PropertiesInspector({
   onDelete,
   onOpenCodeFile,
   onTexturePreviewChange,
+  onDraftPreviewChange,
 }: PropertiesInspectorProps) {
   const entry = editing?.entry ?? null;
   const isNew = editing !== null && entry === null;
@@ -156,10 +164,13 @@ export function PropertiesInspector({
           t={t}
           locale={locale}
           initial={entry}
+          activeDisplaySlot={activeDisplaySlot}
+          onActiveDisplaySlotChange={onActiveDisplaySlotChange}
           onCancel={onCancelCreate}
           onSave={onSaveItem}
           onDelete={entry ? () => onDelete(entry) : undefined}
           onTexturePreviewChange={onTexturePreviewChange}
+          onDraftPreviewChange={onDraftPreviewChange}
         />
       ) : (
         <BlockEditorForm
@@ -167,10 +178,13 @@ export function PropertiesInspector({
           t={t}
           locale={locale}
           initial={entry}
+          activeDisplaySlot={activeDisplaySlot}
+          onActiveDisplaySlotChange={onActiveDisplaySlotChange}
           onCancel={onCancelCreate}
           onSave={onSaveBlock}
           onDelete={entry ? () => onDelete(entry) : undefined}
           onTexturePreviewChange={onTexturePreviewChange}
+          onDraftPreviewChange={onDraftPreviewChange}
         />
       )}
     </aside>

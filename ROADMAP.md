@@ -34,6 +34,18 @@ NoirCraft は、GUI とコードのハイブリッド編集に対応した軽量
 
 ---
 
+## Milestone 2.5: 高度な 3D アセット取り込み・構えポーズプレビュー・飛び道具スタジオ（完了）
+
+- **M2.5-1: 3D アセット取り込み & 片手 / 両手構えプレビュー（完了）**
+  - Item（`2d_png` / `blockbench_json` / `blender_obj`）と Block（`cube_all` / `cube_faces` / `blockbench_json` / `blender_obj`）の取り込み・テクスチャ参照変換
+  - Minecraft 標準 `display` トランスフォーム（`firstperson_righthand` / `thirdperson_righthand` / `gui` / `ground`）の読み書き・プリセット（`銃` / `剣` / `標準`）・スライダー編集
+  - `two_hand` 指定時の Forge 1.20.1 マーカー保護 `Item` サブクラス生成（`IClientItemExtensions#getArmPose` -> `HumanoidModel.ArmPose.CROSSBOW_HOLD`）
+  - Three.js `OBJLoader` + `MTLLoader`（`NearestFilter` / `SRGBColorSpace`）対応、`Free | 1人称 | 3人称 | GUI | Ground` ポーズバー、半透明モノクロ Steve リグ、3人称時の `1st Person` PIP インセット、GUI 16×16 スロット表示
+- **M2.5-2: 飛び道具・遠距離武器スタジオ（完了）**
+  - 投擲型・発射型武器の弾道パラメータ編集、3D 弾道オーバーレイプレビュー、Forge 1.20.1 Entity / Weapon Java コード生成
+
+---
+
 ## Milestone 3: Git / GitHub PR 連携 + ファイルウォッチャー同期
 
 - **ファイルウォッチャー双方向同期**: 外部エディタや Code モードでの変更をリアルタイム検知し、GUI ダッシュボード / ツリーへ即時反映

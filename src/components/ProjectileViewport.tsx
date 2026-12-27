@@ -39,6 +39,7 @@ const MODE_LABELS: Record<ModelPreviewStatus['mode'], string> = {
   item_generated: 'item/generated',
   item_handheld: 'item/handheld',
   elements: 'elements',
+  forge_obj: 'forge:obj',
 };
 
 export function ProjectileViewport({
@@ -258,6 +259,7 @@ export function ProjectileViewport({
               resetSignal={resetSignal}
               noTextureLabel={t.viewportNoTexture}
               ballistics={ballistics}
+              holdPose={draft.holdPose}
               onStatusChange={setModelStatus}
             />
           </div>

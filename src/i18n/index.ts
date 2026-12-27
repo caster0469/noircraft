@@ -301,6 +301,39 @@ export interface Translations {
   projectileSavedHint: string;
   projectileConfirmDelete: string;
   projectileUnmanagedNotice: string;
+  // M2.5-1 3D Asset Import & Hold-Pose Preview
+  modelFormatLabel: string;
+  modelFormat2dPng: string;
+  modelFormatCubeAll: string;
+  modelFormatCubeFaces: string;
+  modelFormatBlockbenchJson: string;
+  modelFormatBlenderObj: string;
+  modelPickJson: string;
+  modelPickObj: string;
+  modelPickMtl: string;
+  modelPickTextures: string;
+  modelFileUnselected: string;
+  modelExtraTexturesCount: string;
+  modelCubeFacesHint: string;
+  modelBlockbenchHint: string;
+  modelBlenderObjHint: string;
+  holdPoseLabel: string;
+  holdPoseOneHand: string;
+  holdPoseTwoHand: string;
+  displayTransformTitle: string;
+  displayPresetRifle: string;
+  displayPresetSword: string;
+  displayPresetStandard: string;
+  displayRotation: string;
+  displayTranslation: string;
+  displayScale: string;
+  poseBarFree: string;
+  poseBarFirstPerson: string;
+  poseBarThirdPerson: string;
+  poseBarGui: string;
+  poseBarGround: string;
+  posePipLabel: string;
+  poseGuiSlotLabel: string;
 }
 
 const ja: Translations = {
@@ -598,6 +631,38 @@ const ja: Translations = {
   projectileSavedHint: 'スペック JSON・モデル・言語ファイル・Forge 1.20.1 Entity/Weapon Java を更新しました。',
   projectileConfirmDelete: '武器 / 飛び道具「{id}」を削除しますか？JSON・生成 Java・登録も削除されます。',
   projectileUnmanagedNotice: '手書き・未対応形式のスペック JSON のため、GUI 編集は無効です。',
+  modelFormatLabel: 'モデル形式',
+  modelFormat2dPng: '2D PNG',
+  modelFormatCubeAll: '単一キューブ',
+  modelFormatCubeFaces: '6面指定',
+  modelFormatBlockbenchJson: 'Blockbench JSON',
+  modelFormatBlenderObj: 'Blender OBJ',
+  modelPickJson: '.json を選択...',
+  modelPickObj: '.obj を選択...',
+  modelPickMtl: '.mtl を選択...',
+  modelPickTextures: 'PNG を追加...',
+  modelFileUnselected: '未選択',
+  modelExtraTexturesCount: '追加PNG: {count}件',
+  modelCubeFacesHint: '各面 (up/down/north/south/east/west) に PNG を設定して block/cube JSON を生成します。',
+  modelBlockbenchHint: 'Blockbench 出力の .json と参照 PNG を取り込み、<modid>:item|block/<name> へ自動変換します。',
+  modelBlenderObjHint: 'Blender の .obj / .mtl / PNG を取り込み、Forge 1.20.1 OBJ JSON (flip_v: true) を生成します。',
+  holdPoseLabel: '構えポーズ (ArmPose)',
+  holdPoseOneHand: '片手 (One-Hand)',
+  holdPoseTwoHand: '両手 (Two-Hand)',
+  displayTransformTitle: '表示トランスフォーム (Display)',
+  displayPresetRifle: '銃 (Rifle)',
+  displayPresetSword: '剣 (Sword)',
+  displayPresetStandard: '標準',
+  displayRotation: '回転 (Rotation)',
+  displayTranslation: '移動 (Translation)',
+  displayScale: '拡大縮小 (Scale)',
+  poseBarFree: 'Free',
+  poseBarFirstPerson: '1人称',
+  poseBarThirdPerson: '3人称',
+  poseBarGui: 'GUI',
+  poseBarGround: 'Ground',
+  posePipLabel: '1st Person',
+  poseGuiSlotLabel: '16×16 Slot',
 };
 
 const en: Translations = {
@@ -895,6 +960,38 @@ const en: Translations = {
   projectileSavedHint: 'Updated spec JSON, item model, lang files, and Forge 1.20.1 Entity/Weapon Java files.',
   projectileConfirmDelete: 'Delete projectile/weapon "{id}"? Its JSON, generated Java files, and registrations will also be removed.',
   projectileUnmanagedNotice: 'Hand-written or unsupported spec JSON; GUI editing is disabled.',
+  modelFormatLabel: 'Model Format',
+  modelFormat2dPng: '2D PNG',
+  modelFormatCubeAll: 'Cube All',
+  modelFormatCubeFaces: '6-Face Cube',
+  modelFormatBlockbenchJson: 'Blockbench JSON',
+  modelFormatBlenderObj: 'Blender OBJ',
+  modelPickJson: 'Choose .json...',
+  modelPickObj: 'Choose .obj...',
+  modelPickMtl: 'Choose .mtl...',
+  modelPickTextures: 'Add PNGs...',
+  modelFileUnselected: 'Not selected',
+  modelExtraTexturesCount: 'Extra PNGs: {count}',
+  modelCubeFacesHint: 'Assign PNGs for each face (up/down/north/south/east/west) to generate block/cube JSON.',
+  modelBlockbenchHint: 'Imports a Blockbench .json and referenced PNGs, rewriting texture refs to <modid>:item|block/<name>.',
+  modelBlenderObjHint: 'Imports Blender .obj / .mtl / PNG(s) and generates Forge 1.20.1 OBJ JSON (flip_v: true).',
+  holdPoseLabel: 'Hold Pose (ArmPose)',
+  holdPoseOneHand: 'One-Hand',
+  holdPoseTwoHand: 'Two-Hand',
+  displayTransformTitle: 'Display Transform',
+  displayPresetRifle: 'Rifle',
+  displayPresetSword: 'Sword',
+  displayPresetStandard: 'Standard',
+  displayRotation: 'Rotation',
+  displayTranslation: 'Translation',
+  displayScale: 'Scale',
+  poseBarFree: 'Free',
+  poseBarFirstPerson: '1st',
+  poseBarThirdPerson: '3rd',
+  poseBarGui: 'GUI',
+  poseBarGround: 'Ground',
+  posePipLabel: '1st Person',
+  poseGuiSlotLabel: '16×16 Slot',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };

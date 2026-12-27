@@ -92,6 +92,58 @@ export interface FileTreeNode {
 
 export type ModElementKind = 'item' | 'block';
 
+export type ItemModelFormat = '2d_png' | 'blockbench_json' | 'blender_obj';
+export type BlockModelFormat = 'cube_all' | 'cube_faces' | 'blockbench_json' | 'blender_obj';
+export type ModelFormat = ItemModelFormat | BlockModelFormat;
+export type HoldPose = 'one_hand' | 'two_hand';
+export type FaceDir = 'up' | 'down' | 'north' | 'south' | 'east' | 'west';
+export type PreviewPoseMode = 'free' | 'firstperson' | 'thirdperson' | 'gui' | 'ground';
+export type DisplayTransformSlot =
+  | 'firstperson_righthand'
+  | 'thirdperson_righthand'
+  | 'gui'
+  | 'ground';
+
+export interface DisplayTransform {
+  rotation: [number, number, number];
+  translation: [number, number, number];
+  scale: [number, number, number];
+}
+
+export type ModelDisplayTransforms = Partial<Record<DisplayTransformSlot, DisplayTransform>>;
+
+export interface FaceTextureInput {
+  sourcePath?: string | null;
+  base64Data?: string | null;
+}
+
+export type BlockFaceTextures = Partial<Record<FaceDir, FaceTextureInput>>;
+
+export interface ObjAssetBundle {
+  objText: string;
+  objPath: string;
+  mtlText: string | null;
+  mtlPath: string | null;
+  textures: Record<string, string>;
+}
+
+export interface ObjAssetOverride {
+  objPath: string;
+  mtlPath?: string | null;
+  extraTexturePaths?: string[];
+  extraTextureUrls?: Record<string, string>;
+}
+
+export interface ElementDraftPreview {
+  modelFormat: ModelFormat;
+  holdPose: HoldPose;
+  display: ModelDisplayTransforms;
+  modelJsonOverride: string | null;
+  objAssetOverride: ObjAssetOverride | null;
+  faceTextureUrls: Partial<Record<FaceDir, string>> | null;
+  extraTextureUrls: Record<string, string>;
+}
+
 export type CreativeTabId =
   | 'BUILDING_BLOCKS'
   | 'COLORED_BLOCKS'
@@ -132,6 +184,13 @@ export interface ItemSpec {
   tool?: ToolSpec | null;
   textureSourcePath?: string | null;
   textureBase64?: string | null;
+  holdPose?: HoldPose;
+  modelFormat?: ItemModelFormat;
+  modelSourcePath?: string | null;
+  objSourcePath?: string | null;
+  mtlSourcePath?: string | null;
+  extraTexturePaths?: string[];
+  display?: ModelDisplayTransforms | null;
 }
 
 export interface BlockSpec {
@@ -144,6 +203,13 @@ export interface BlockSpec {
   creativeTab: CreativeTabId;
   textureSourcePath?: string | null;
   textureBase64?: string | null;
+  modelFormat?: BlockModelFormat;
+  faceTextures?: BlockFaceTextures | null;
+  modelSourcePath?: string | null;
+  objSourcePath?: string | null;
+  mtlSourcePath?: string | null;
+  extraTexturePaths?: string[];
+  display?: ModelDisplayTransforms | null;
 }
 
 export interface ModElementEntry {
@@ -163,6 +229,12 @@ export interface ModElementEntry {
   strength: number | null;
   resistance: number | null;
   requiresTool: boolean | null;
+  modelFormat: ModelFormat;
+  holdPose: HoldPose | null;
+  display: ModelDisplayTransforms | null;
+  objModelPath: string | null;
+  mtlModelPath: string | null;
+  faceTextureUrls: Partial<Record<FaceDir, string>> | null;
 }
 
 export interface ModElementsResult {

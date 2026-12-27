@@ -1,4 +1,9 @@
-import type { ModElementKind } from '../types';
+import type {
+  DisplayTransform,
+  DisplayTransformSlot,
+  ModElementKind,
+  ModelDisplayTransforms,
+} from '../types';
 
 export type McFaceDir = 'north' | 'south' | 'east' | 'west' | 'up' | 'down';
 
@@ -27,6 +32,10 @@ export interface McModelElement {
 
 export interface McModelJson {
   parent?: string;
+  loader?: string;
+  model?: string;
+  flip_v?: boolean;
+  display?: ModelDisplayTransforms;
   textures?: Record<string, string>;
   elements?: McModelElement[];
   ambientocclusion?: boolean;
@@ -37,7 +46,8 @@ export type ParsedModelMode =
   | 'cube_all'
   | 'cube'
   | 'item_generated'
-  | 'item_handheld';
+  | 'item_handheld'
+  | 'forge_obj';
 
 export interface ParsedMcModel {
   mode: ParsedModelMode;
@@ -46,6 +56,9 @@ export interface ParsedMcModel {
   elements: McModelElement[];
   faceTextures: Record<McFaceDir, string | null>;
   itemLayerTextures: string[];
+  objModelRef?: string | null;
+  flipV?: boolean;
+  display?: ModelDisplayTransforms;
   parseError: string | null;
 }
 
@@ -196,6 +209,33 @@ function sanitizeElements(raw: unknown): McModelElement[] {
   return elements;
 }
 
+const DISPLAY_SLOTS_KEYS: DisplayTransformSlot[] = [
+  'firstperson_righthand',
+  'thirdperson_righthand',
+  'gui',
+  'ground',
+];
+
+function sanitizeDisplay(raw: unknown): ModelDisplayTransforms | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const out: ModelDisplayTransforms = {};
+  let hasAny = false;
+  for (const key of DISPLAY_SLOTS_KEYS) {
+    const entry = obj[key];
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    const eObj = entry as Record<string, unknown>;
+    const t: DisplayTransform = {
+      rotation: isTuple3(eObj.rotation) ? eObj.rotation : [0, 0, 0],
+      translation: isTuple3(eObj.translation) ? eObj.translation : [0, 0, 0],
+      scale: isTuple3(eObj.scale) ? eObj.scale : [1, 1, 1],
+    };
+    out[key] = t;
+    hasAny = true;
+  }
+  return hasAny ? out : undefined;
+}
+
 export function parseRawModelObject(rawJson: string): {
   model: McModelJson | null;
   error: string | null;
@@ -217,6 +257,10 @@ export function parseRawModelObject(rawJson: string): {
     return {
       model: {
         parent: typeof obj.parent === 'string' ? obj.parent : undefined,
+        loader: typeof obj.loader === 'string' ? obj.loader : undefined,
+        model: typeof obj.model === 'string' ? obj.model : undefined,
+        flip_v: typeof obj.flip_v === 'boolean' ? obj.flip_v : undefined,
+        display: sanitizeDisplay(obj.display),
         textures,
         elements: sanitizeElements(obj.elements),
         ambientocclusion:
@@ -329,8 +373,12 @@ export function resolveMcModelChain(
   parseError: string | null = null,
 ): ParsedMcModel {
   const mergedTextures: Record<string, string> = {};
+  const mergedDisplay: ModelDisplayTransforms = {};
   let mergedElements: McModelElement[] = [];
   let rootParent: string | null = null;
+  let objLoader: string | null = null;
+  let objModelRef: string | null = null;
+  let flipV = true;
 
   // Iterate from root ancestor down to child so child overrides parent.
   for (let i = chain.length - 1; i >= 0; i -= 1) {
@@ -338,12 +386,42 @@ export function resolveMcModelChain(
     if (model.textures) {
       Object.assign(mergedTextures, model.textures);
     }
+    if (model.display) {
+      Object.assign(mergedDisplay, model.display);
+    }
     if (model.elements && model.elements.length > 0) {
       mergedElements = model.elements;
     }
     if (model.parent && !rootParent) {
       rootParent = model.parent;
     }
+    if (model.loader) {
+      objLoader = model.loader;
+    }
+    if (model.model) {
+      objModelRef = model.model;
+    }
+    if (typeof model.flip_v === 'boolean') {
+      flipV = model.flip_v;
+    }
+  }
+
+  const displayOut =
+    Object.keys(mergedDisplay).length > 0 ? mergedDisplay : undefined;
+
+  if (objLoader?.toLowerCase() === 'forge:obj') {
+    return {
+      mode: 'forge_obj',
+      parent: rootParent,
+      textures: mergedTextures,
+      elements: [],
+      faceTextures: emptyFaceTextures(),
+      itemLayerTextures: [],
+      objModelRef,
+      flipV,
+      display: displayOut,
+      parseError,
+    };
   }
 
   const deepestParent =
@@ -358,6 +436,7 @@ export function resolveMcModelChain(
       elements: mergedElements,
       faceTextures: emptyFaceTextures(),
       itemLayerTextures: [],
+      display: displayOut,
       parseError,
     };
   }
@@ -388,6 +467,7 @@ export function resolveMcModelChain(
       elements: [],
       faceTextures: emptyFaceTextures(),
       itemLayerTextures: layers,
+      display: displayOut,
       parseError,
     };
   }
@@ -400,6 +480,7 @@ export function resolveMcModelChain(
       elements: [],
       faceTextures: buildFaceTextures('block/cube_all', mergedTextures),
       itemLayerTextures: [],
+      display: displayOut,
       parseError,
     };
   }
@@ -412,6 +493,7 @@ export function resolveMcModelChain(
       elements: [],
       faceTextures: buildFaceTextures(parentPath || 'block/cube_all', mergedTextures),
       itemLayerTextures: [],
+      display: displayOut,
       parseError,
     };
   }
@@ -423,6 +505,7 @@ export function resolveMcModelChain(
     elements: [],
     faceTextures: emptyFaceTextures(),
     itemLayerTextures: [],
+    display: displayOut,
     parseError,
   };
 }

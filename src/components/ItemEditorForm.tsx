@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Locale, Translations } from '../i18n';
 import {
   getCreativeTabSelectOptions,
@@ -6,15 +6,24 @@ import {
   TOOL_TIER_OPTIONS,
   TOOL_TYPE_OPTIONS,
 } from '../lib/modElements';
+import { cloneDisplayTransforms } from '../lib/modelAssets';
+import { inspectModelTextures, readFile } from '../lib/tauri';
 import type {
   CreativeTabId,
+  DisplayTransformSlot,
+  ElementDraftPreview,
+  HoldPose,
+  ItemModelFormat,
   ItemSpec,
   ModElementEntry,
+  ModelDisplayTransforms,
   ToolTier,
   ToolType,
 } from '../types';
+import { DisplayTransformEditor } from './DisplayTransformEditor';
 import { TrashIcon } from './Icons';
-import { TexturePicker, type TextureSelection } from './TexturePicker';
+import { ModelAssetSection, type ModelAssetState } from './ModelAssetSection';
+import { type TextureSelection } from './TexturePicker';
 import { ThemedSelect } from './ThemedSelect';
 
 type ItemCategory = 'standard' | 'food' | 'tool';
@@ -23,10 +32,13 @@ interface ItemEditorFormProps {
   t: Translations;
   locale: Locale;
   initial?: ModElementEntry | null;
+  activeDisplaySlot?: DisplayTransformSlot;
+  onActiveDisplaySlotChange?: (slot: DisplayTransformSlot) => void;
   onCancel: () => void;
   onSave: (spec: ItemSpec) => Promise<void>;
   onDelete?: () => Promise<void>;
   onTexturePreviewChange?: (url: string | null) => void;
+  onDraftPreviewChange?: (preview: ElementDraftPreview) => void;
 }
 
 const EMPTY_TEXTURE: TextureSelection = {
@@ -40,10 +52,13 @@ export function ItemEditorForm({
   t,
   locale,
   initial,
+  activeDisplaySlot,
+  onActiveDisplaySlotChange,
   onCancel,
   onSave,
   onDelete,
   onTexturePreviewChange,
+  onDraftPreviewChange,
 }: ItemEditorFormProps) {
   const isEditing = Boolean(initial);
   const initialCategory: ItemCategory = initial?.tool
@@ -63,6 +78,26 @@ export function ItemEditorForm({
     initial?.creativeTab ?? 'INGREDIENTS',
   );
   const [category, setCategory] = useState<ItemCategory>(initialCategory);
+
+  const [holdPose, setHoldPose] = useState<HoldPose>(initial?.holdPose ?? 'one_hand');
+  const [display, setDisplay] = useState<ModelDisplayTransforms>(() =>
+    cloneDisplayTransforms(initial?.display),
+  );
+  const [modelAsset, setModelAsset] = useState<ModelAssetState>({
+    modelFormat: initial?.modelFormat ?? '2d_png',
+    texture: EMPTY_TEXTURE,
+    faceTextures: {},
+    facePreviewUrls: {},
+    modelSourcePath: null,
+    objSourcePath: null,
+    mtlSourcePath: null,
+    extraTexturePaths: [],
+    extraTextureUrls: {},
+  });
+  const [pickedJsonText, setPickedJsonText] = useState<string | null>(null);
+  const [jsonInspectedTextures, setJsonInspectedTextures] = useState<
+    Record<string, string>
+  >({});
 
   const [nutrition, setNutrition] = useState<string>(
     String(initial?.food?.nutrition ?? 4),
@@ -90,7 +125,6 @@ export function ItemEditorForm({
     initial?.tool?.durability ? String(initial.tool.durability) : '',
   );
 
-  const [texture, setTexture] = useState<TextureSelection>(EMPTY_TEXTURE);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -107,16 +141,72 @@ export function ItemEditorForm({
     [locale],
   );
 
+  useEffect(() => {
+    onTexturePreviewChange?.(modelAsset.texture.previewUrl ?? null);
+  }, [modelAsset.texture.previewUrl, onTexturePreviewChange]);
+
+  useEffect(() => {
+    if (!onDraftPreviewChange) return;
+    const activeObjPath =
+      modelAsset.objSourcePath ??
+      (modelAsset.modelFormat === 'blender_obj' ? initial?.objModelPath ?? null : null);
+    const activeMtlPath =
+      modelAsset.mtlSourcePath ??
+      (modelAsset.modelFormat === 'blender_obj' ? initial?.mtlModelPath ?? null : null);
+
+    onDraftPreviewChange({
+      modelFormat: modelAsset.modelFormat,
+      holdPose,
+      display,
+      modelJsonOverride:
+        modelAsset.modelFormat === 'blockbench_json' ? pickedJsonText : null,
+      objAssetOverride:
+        modelAsset.modelFormat === 'blender_obj' && activeObjPath
+          ? {
+              objPath: activeObjPath,
+              mtlPath: activeMtlPath,
+              extraTexturePaths: modelAsset.extraTexturePaths,
+              extraTextureUrls: modelAsset.extraTextureUrls,
+            }
+          : null,
+      faceTextureUrls: null,
+      extraTextureUrls: {
+        ...jsonInspectedTextures,
+        ...modelAsset.extraTextureUrls,
+      },
+    });
+  }, [
+    modelAsset,
+    holdPose,
+    display,
+    pickedJsonText,
+    jsonInspectedTextures,
+    initial?.objModelPath,
+    initial?.mtlModelPath,
+    onDraftPreviewChange,
+  ]);
+
+  const handleModelJsonPicked = async (path: string) => {
+    try {
+      const [raw, texMap] = await Promise.all([
+        readFile(path),
+        inspectModelTextures({
+          modelJsonPath: path,
+          extraTexturePaths: modelAsset.extraTexturePaths,
+        }).catch(() => ({})),
+      ]);
+      setPickedJsonText(raw);
+      setJsonInspectedTextures(texMap);
+    } catch {
+      setPickedJsonText(null);
+    }
+  };
+
   const handleNameEnChange = (value: string) => {
     setNameEn(value);
     if (!idEdited && !isEditing) {
       setRegistryId(slugifyRegistryId(value, ''));
     }
-  };
-
-  const handleTextureChange = (next: TextureSelection) => {
-    setTexture(next);
-    onTexturePreviewChange?.(next.previewUrl ?? null);
   };
 
   const handleToolTypeChange = (value: string) => {
@@ -161,8 +251,15 @@ export function ItemEditorForm({
                   : null,
               }
             : null,
-        textureSourcePath: texture.sourcePath,
-        textureBase64: texture.base64Data,
+        textureSourcePath: modelAsset.texture.sourcePath,
+        textureBase64: modelAsset.texture.base64Data,
+        holdPose,
+        modelFormat: modelAsset.modelFormat as ItemModelFormat,
+        modelSourcePath: modelAsset.modelSourcePath,
+        objSourcePath: modelAsset.objSourcePath,
+        mtlSourcePath: modelAsset.mtlSourcePath,
+        extraTexturePaths: modelAsset.extraTexturePaths,
+        display: Object.keys(display).length > 0 ? display : null,
       };
       await onSave(spec);
     } catch (err) {
@@ -212,9 +309,6 @@ export function ItemEditorForm({
               <span className="field-hint">{t.fieldRegistryIdHint}</span>
             )}
           </div>
-        </div>
-
-        <div className="inspector-section">
           <div className="field">
             <label>{t.fieldCreativeTab}</label>
             <ThemedSelect
@@ -224,14 +318,58 @@ export function ItemEditorForm({
               ariaLabel={t.fieldCreativeTab}
             />
           </div>
-
-          <TexturePicker
-            t={t}
-            existingPreviewUrl={initial?.textureDataUrl ?? null}
-            value={texture}
-            onChange={handleTextureChange}
-          />
         </div>
+
+        <ModelAssetSection
+          t={t}
+          locale={locale}
+          kind="item"
+          existingTextureUrl={initial?.textureDataUrl ?? null}
+          existingObjPath={initial?.objModelPath ?? null}
+          existingMtlPath={initial?.mtlModelPath ?? null}
+          value={modelAsset}
+          onChange={setModelAsset}
+          onModelJsonPicked={(p) => {
+            void handleModelJsonPicked(p);
+          }}
+        />
+
+        <div className="inspector-section">
+          <div className="field">
+            <label>{t.holdPoseLabel}</label>
+            <div
+              className="projectile-mode-toggle"
+              role="group"
+              aria-label={t.holdPoseLabel}
+            >
+              <button
+                type="button"
+                className={`projectile-mode-btn ${holdPose === 'one_hand' ? 'active' : ''}`}
+                aria-pressed={holdPose === 'one_hand'}
+                onClick={() => setHoldPose('one_hand')}
+              >
+                {t.holdPoseOneHand}
+              </button>
+              <button
+                type="button"
+                className={`projectile-mode-btn ${holdPose === 'two_hand' ? 'active' : ''}`}
+                aria-pressed={holdPose === 'two_hand'}
+                onClick={() => setHoldPose('two_hand')}
+              >
+                {t.holdPoseTwoHand}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <DisplayTransformEditor
+          t={t}
+          locale={locale}
+          value={display}
+          activeSlot={activeDisplaySlot}
+          onActiveSlotChange={onActiveDisplaySlotChange}
+          onChange={setDisplay}
+        />
 
         <div className="inspector-section">
           <div className="field">
