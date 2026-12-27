@@ -22,6 +22,7 @@ import type {
   PaletteItem,
   ProjectMeta,
   RecipeDraft,
+  ThemeMode,
 } from '../types';
 import { ElementViewport } from './ElementViewport';
 import { PropertiesInspector } from './PropertiesInspector';
@@ -31,6 +32,7 @@ import { RecipeViewport } from './RecipeViewport';
 interface GuiDashboardProps {
   t: Translations;
   locale: Locale;
+  theme: ThemeMode;
   projectDir: string;
   projectMeta: ProjectMeta | null;
   elements: ModElementsResult | null;
@@ -40,6 +42,8 @@ interface GuiDashboardProps {
   editingRecipe: { entry: ModRecipeEntry | null } | null;
   recipes: ModRecipesResult | null;
   recipesError: string | null;
+  modelJsonOverride?: string | null;
+  modelRevision?: number;
   onSetEditing: (
     next: { kind: ModElementKind; entry: ModElementEntry | null } | null,
   ) => void;
@@ -54,6 +58,7 @@ interface GuiDashboardProps {
 export function GuiDashboard({
   t,
   locale,
+  theme,
   projectDir,
   projectMeta,
   elements,
@@ -63,6 +68,8 @@ export function GuiDashboard({
   editingRecipe,
   recipes,
   recipesError,
+  modelJsonOverride = null,
+  modelRevision = 0,
   onSetEditing,
   onSetEditingRecipe,
   onReloadElements,
@@ -325,9 +332,13 @@ export function GuiDashboard({
     <div className="gui-workspace">
       <ElementViewport
         t={t}
+        theme={theme}
         modId={modId}
+        elements={elements}
         editing={editing}
         draftTextureUrl={draftTextureUrl}
+        modelJsonOverride={modelJsonOverride}
+        modelRevision={modelRevision}
         loading={loading}
         onOpenCodeFile={onOpenCodeFile}
         onCreateElement={handleCreateElement}

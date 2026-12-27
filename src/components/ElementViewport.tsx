@@ -1,29 +1,86 @@
+import { useMemo, useState } from 'react';
 import type { Translations } from '../i18n';
-import type { ModElementEntry, ModElementKind } from '../types';
-import { CodeIcon, ElementsIcon, FileTextIcon, ItemGemIcon, PlusIcon } from './Icons';
+import type {
+  ModElementEntry,
+  ModElementKind,
+  ModElementsResult,
+  ThemeMode,
+} from '../types';
+import {
+  AutoRotateIcon,
+  CodeIcon,
+  ElementsIcon,
+  FileTextIcon,
+  GridIcon,
+  ItemGemIcon,
+  PlusIcon,
+  ResetCameraIcon,
+} from './Icons';
+import { ModelPreview3D, type ModelPreviewStatus } from './ModelPreview3D';
+
+type ViewportMode = '3d' | '2d';
 
 interface ElementViewportProps {
   t: Translations;
+  theme: ThemeMode;
   modId: string;
+  elements: ModElementsResult | null;
   editing: { kind: ModElementKind; entry: ModElementEntry | null } | null;
   draftTextureUrl: string | null;
+  modelJsonOverride?: string | null;
+  modelRevision?: number;
   loading: boolean;
   onOpenCodeFile: (filePath: string) => void;
   onCreateElement: (kind: ModElementKind) => void;
 }
 
+const MODE_LABELS: Record<ModelPreviewStatus['mode'], string> = {
+  cube_all: 'cube_all',
+  cube: 'cube',
+  item_generated: 'item/generated',
+  item_handheld: 'item/handheld',
+  elements: 'elements',
+};
+
 export function ElementViewport({
   t,
+  theme,
   modId,
+  elements,
   editing,
   draftTextureUrl,
+  modelJsonOverride = null,
+  modelRevision = 0,
   loading,
   onOpenCodeFile,
   onCreateElement,
 }: ElementViewportProps) {
+  const [viewMode, setViewMode] = useState<ViewportMode>('3d');
+  const [showGrid, setShowGrid] = useState<boolean>(true);
+  const [autoRotate, setAutoRotate] = useState<boolean>(false);
+  const [resetSignal, setResetSignal] = useState<number>(0);
+  const [modelStatus, setModelStatus] = useState<ModelPreviewStatus | null>(null);
+
   const entry = editing?.entry ?? null;
   const kind = editing?.kind ?? null;
   const textureSrc = draftTextureUrl ?? entry?.textureDataUrl ?? null;
+
+  // Map already-loaded mod textures so multi-texture block/custom models resolve in full color.
+  const siblingTextures = useMemo<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    if (!elements) return map;
+    const all = [...elements.items, ...elements.blocks];
+    for (const el of all) {
+      if (!el.textureDataUrl) continue;
+      const rel = `${el.kind}/${el.id}`;
+      map[rel] = el.textureDataUrl;
+      map[el.id] = el.textureDataUrl;
+      if (modId) {
+        map[`${modId}:${rel}`] = el.textureDataUrl;
+      }
+    }
+    return map;
+  }, [elements, modId]);
 
   const title = entry
     ? entry.nameJa || entry.nameEn || entry.id
@@ -54,8 +111,28 @@ export function ElementViewport({
     return `hardness ${strengthStr}${entry.requiresTool ? ' · tool' : ''}`;
   };
 
+  // For unsaved elements, synthesize a lightweight default model JSON matching the element kind.
+  const effectiveModelJsonOverride =
+    modelJsonOverride ??
+    (!entry && kind
+      ? JSON.stringify(
+          kind === 'block'
+            ? { parent: 'minecraft:block/cube_all' }
+            : { parent: 'minecraft:item/generated' },
+        )
+      : null);
+
+  const modelTypeLabel = modelStatus
+    ? MODE_LABELS[modelStatus.mode]
+    : kind === 'block'
+      ? 'cube_all'
+      : 'item/generated';
+
   return (
-    <section className="viewport-pane" aria-label={title || t.viewportPreview2d}>
+    <section
+      className="viewport-pane"
+      aria-label={title || (viewMode === '3d' ? t.viewportPreview3d : t.viewportPreview2d)}
+    >
       <div className="viewport-toolbar">
         <div className="viewport-toolbar-left">
           {kind ? (
@@ -82,21 +159,22 @@ export function ElementViewport({
         </div>
 
         <div className="viewport-toolbar-right">
-          <div className="viewport-mode-switch" aria-label="Viewport mode">
+          <div className="viewport-mode-switch" role="group" aria-label="Viewport mode">
             <button
               type="button"
-              className="viewport-mode-btn active"
-              aria-pressed="true"
+              className={`viewport-mode-btn ${viewMode === '3d' ? 'active' : ''}`}
+              aria-pressed={viewMode === '3d'}
+              onClick={() => setViewMode('3d')}
             >
-              {t.viewportPreview2d}
+              {t.viewportPreview3d}
             </button>
             <button
               type="button"
-              className="viewport-mode-btn"
-              disabled
-              title={t.viewportReadyHint}
+              className={`viewport-mode-btn ${viewMode === '2d' ? 'active' : ''}`}
+              aria-pressed={viewMode === '2d'}
+              onClick={() => setViewMode('2d')}
             >
-              {t.viewportPreview3d}
+              {t.viewportPreview2d}
             </button>
           </div>
 
@@ -125,7 +203,7 @@ export function ElementViewport({
         </div>
       </div>
 
-      <div className="viewport-stage">
+      <div className={`viewport-stage ${editing && viewMode === '3d' ? 'is-3d' : ''}`}>
         {loading && !editing ? (
           <div className="viewport-empty">{t.workshopLoading}</div>
         ) : !editing ? (
@@ -149,6 +227,92 @@ export function ElementViewport({
                 <PlusIcon size={12} />
                 <span>{t.workshopNewBlock}</span>
               </button>
+            </div>
+          </div>
+        ) : viewMode === '3d' && kind ? (
+          <div className="viewport-3d-shell">
+            <div className="viewport-3d-controls" role="toolbar" aria-label="3D Viewport Controls">
+              <button
+                type="button"
+                className="viewport-ctrl-btn"
+                onClick={() => setResetSignal((prev) => prev + 1)}
+                title={t.viewportResetCamera}
+              >
+                <ResetCameraIcon size={12} />
+                <span>{t.viewportResetCamera}</span>
+              </button>
+              <button
+                type="button"
+                className={`viewport-ctrl-btn ${showGrid ? 'active' : ''}`}
+                aria-pressed={showGrid}
+                onClick={() => setShowGrid((prev) => !prev)}
+                title={t.viewportGrid}
+              >
+                <GridIcon size={12} />
+                <span>{t.viewportGrid}</span>
+              </button>
+              <button
+                type="button"
+                className={`viewport-ctrl-btn ${autoRotate ? 'active' : ''}`}
+                aria-pressed={autoRotate}
+                onClick={() => setAutoRotate((prev) => !prev)}
+                title={t.viewportAutoRotate}
+              >
+                <AutoRotateIcon size={12} />
+                <span>{t.viewportAutoRotate}</span>
+              </button>
+            </div>
+
+            <div className="viewport-3d-canvas-wrap">
+              <ModelPreview3D
+                kind={kind}
+                modId={modId}
+                elementId={entry?.id ?? '__new__'}
+                modelPath={entry?.modelPath ?? null}
+                modelJsonOverride={effectiveModelJsonOverride}
+                modelRevision={modelRevision}
+                textureDataUrl={textureSrc}
+                siblingTextures={siblingTextures}
+                theme={theme}
+                showGrid={showGrid}
+                autoRotate={autoRotate}
+                resetSignal={resetSignal}
+                noTextureLabel={t.viewportNoTexture}
+                onStatusChange={setModelStatus}
+              />
+            </div>
+
+            <div className="viewport-texture-strip">
+              <div className="viewport-texture-strip-left">
+                <div className="viewport-texture-thumb">
+                  {textureSrc ? (
+                    <img
+                      src={textureSrc}
+                      alt={entry?.id ?? kind}
+                      className="viewport-texture-thumb-img"
+                    />
+                  ) : (
+                    <span className="viewport-texture-thumb-empty">16×16</span>
+                  )}
+                </div>
+                <div className="viewport-texture-meta">
+                  <div className="viewport-texture-meta-top">
+                    <span className="viewport-texture-label">{t.viewportTextureLabel}</span>
+                    <code className="inline-code viewport-model-tag">{modelTypeLabel}</code>
+                  </div>
+                  <div className="viewport-spec-row">
+                    {entry && <span>{renderSpecSummary()}</span>}
+                    {entry && entry.creativeTab !== 'NONE' && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{entry.creativeTab}</span>
+                      </>
+                    )}
+                    {!entry && <span>{t.viewportOrbitHint}</span>}
+                  </div>
+                </div>
+              </div>
+              <span className="viewport-orbit-hint">{t.viewportOrbitHint}</span>
             </div>
           </div>
         ) : (

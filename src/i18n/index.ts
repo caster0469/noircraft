@@ -175,6 +175,11 @@ export interface Translations {
   viewportEmptyTitle: string;
   viewportEmptyHint: string;
   viewportNoTexture: string;
+  viewportResetCamera: string;
+  viewportGrid: string;
+  viewportAutoRotate: string;
+  viewportOrbitHint: string;
+  viewportTextureLabel: string;
   projectInfoTitle: string;
   sectionPlannedNote: string;
   saveShort: string;
@@ -384,11 +389,16 @@ const ja: Translations = {
   inspectorEmpty: '左の Mod 要素から選択するか、+ から新規作成してください。',
   inspectorCustomNotice: '手書きコードの要素のため、GUI フォームでは編集できません。',
   viewportPreview2d: '2D',
-  viewportPreview3d: '3D (M1-3)',
-  viewportReadyHint: '16×16 フルカラープレビュー · M1-3 で 3D 表示対応予定',
+  viewportPreview3d: '3D',
+  viewportReadyHint: '16×16 フルカラープレビュー · ドラッグで回転 / スクロールで拡大縮小',
   viewportEmptyTitle: '要素が選択されていません',
   viewportEmptyHint: '左の Mod 要素から選択するか、+ ボタンで追加してください。',
   viewportNoTexture: 'テクスチャ未設定',
+  viewportResetCamera: 'Reset Camera',
+  viewportGrid: 'Grid',
+  viewportAutoRotate: 'Auto-Rotate',
+  viewportOrbitHint: 'ドラッグ: 回転 · スクロール: 拡大縮小',
+  viewportTextureLabel: '16×16 テクスチャ',
   projectInfoTitle: 'プロジェクト情報',
   sectionPlannedNote: '今後のマイルストーンで追加予定',
   saveShort: '保存',
@@ -597,11 +607,16 @@ const en: Translations = {
   inspectorEmpty: 'Select an element from Mod Elements or click + to create one.',
   inspectorCustomNotice: 'Hand-written element; edit directly in Java/JSON.',
   viewportPreview2d: '2D',
-  viewportPreview3d: '3D (M1-3)',
-  viewportReadyHint: '16×16 full-color preview · 3D viewport planned in M1-3',
+  viewportPreview3d: '3D',
+  viewportReadyHint: '16×16 full-color preview · Drag to rotate / Scroll to zoom',
   viewportEmptyTitle: 'No element selected',
   viewportEmptyHint: 'Select an item or block from the sidebar, or click + to add one.',
   viewportNoTexture: 'No texture',
+  viewportResetCamera: 'Reset Camera',
+  viewportGrid: 'Grid',
+  viewportAutoRotate: 'Auto-Rotate',
+  viewportOrbitHint: 'Drag: Rotate · Scroll: Zoom',
+  viewportTextureLabel: '16×16 Texture',
   projectInfoTitle: 'Project Info',
   sectionPlannedNote: 'Planned in upcoming milestone',
   saveShort: 'Save',
