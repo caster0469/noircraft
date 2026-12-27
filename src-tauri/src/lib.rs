@@ -4,6 +4,7 @@ mod gradle;
 mod jdk;
 mod mod_elements;
 mod recipes;
+mod screens;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -28,6 +29,9 @@ pub fn run() {
             recipes::list_mod_recipes,
             recipes::upsert_mod_recipe,
             recipes::delete_mod_recipe,
+            screens::list_mod_screens,
+            screens::upsert_mod_screen,
+            screens::delete_mod_screen,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NoirCraft");

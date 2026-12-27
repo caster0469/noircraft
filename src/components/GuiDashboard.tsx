@@ -5,11 +5,17 @@ import {
   recipeEntryToDraft,
 } from '../lib/recipes';
 import {
+  createEmptyScreenDraft,
+  screenEntryToDraft,
+} from '../lib/screens';
+import {
   deleteModElement,
   deleteModRecipe,
+  deleteModScreen,
   upsertModBlock,
   upsertModItem,
   upsertModRecipe,
+  upsertModScreen,
 } from '../lib/tauri';
 import type {
   BlockSpec,
@@ -19,15 +25,20 @@ import type {
   ModElementsResult,
   ModRecipeEntry,
   ModRecipesResult,
+  ModScreenEntry,
+  ModScreensResult,
   PaletteItem,
   ProjectMeta,
   RecipeDraft,
+  ScreenDraft,
   ThemeMode,
 } from '../types';
 import { ElementViewport } from './ElementViewport';
 import { PropertiesInspector } from './PropertiesInspector';
 import { RecipeInspector } from './RecipeInspector';
 import { RecipeViewport } from './RecipeViewport';
+import { ScreenCanvasViewport } from './ScreenCanvasViewport';
+import { ScreenInspector } from './ScreenInspector';
 
 interface GuiDashboardProps {
   t: Translations;
@@ -40,16 +51,21 @@ interface GuiDashboardProps {
   externalError: string | null;
   editing: { kind: ModElementKind; entry: ModElementEntry | null } | null;
   editingRecipe: { entry: ModRecipeEntry | null } | null;
+  editingScreen: { entry: ModScreenEntry | null } | null;
   recipes: ModRecipesResult | null;
   recipesError: string | null;
+  screens: ModScreensResult | null;
+  screensError: string | null;
   modelJsonOverride?: string | null;
   modelRevision?: number;
   onSetEditing: (
     next: { kind: ModElementKind; entry: ModElementEntry | null } | null,
   ) => void;
   onSetEditingRecipe: (next: { entry: ModRecipeEntry | null } | null) => void;
+  onSetEditingScreen: (next: { entry: ModScreenEntry | null } | null) => void;
   onReloadElements: () => Promise<ModElementsResult | null>;
   onReloadRecipes: () => Promise<ModRecipesResult | null>;
+  onReloadScreens: () => Promise<ModScreensResult | null>;
   onOpenCodeFile: (filePath: string) => void;
   onElementsChanged: () => void;
   onLog: (stream: 'stdout' | 'stderr' | 'system', line: string) => void;
@@ -66,14 +82,19 @@ export function GuiDashboard({
   externalError,
   editing,
   editingRecipe,
+  editingScreen,
   recipes,
   recipesError,
+  screens,
+  screensError,
   modelJsonOverride = null,
   modelRevision = 0,
   onSetEditing,
   onSetEditingRecipe,
+  onSetEditingScreen,
   onReloadElements,
   onReloadRecipes,
+  onReloadScreens,
   onOpenCodeFile,
   onElementsChanged,
   onLog,
@@ -82,8 +103,11 @@ export function GuiDashboard({
   const [notice, setNotice] = useState<string | null>(null);
   const [draftTextureUrl, setDraftTextureUrl] = useState<string | null>(null);
   const [recipeSaving, setRecipeSaving] = useState(false);
+  const [screenSaving, setScreenSaving] = useState(false);
+  const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
 
-  const modId = elements?.modId ?? recipes?.modId ?? projectMeta?.modId ?? '';
+  const modId =
+    elements?.modId ?? recipes?.modId ?? screens?.modId ?? projectMeta?.modId ?? '';
 
   const { modItems, modPaletteMap } = useMemo(() => {
     const list: PaletteItem[] = [];
@@ -107,17 +131,29 @@ export function GuiDashboard({
   const [recipeDraft, setRecipeDraft] = useState<RecipeDraft>(() =>
     createEmptyRecipeDraft(),
   );
+  const [screenDraft, setScreenDraft] = useState<ScreenDraft>(() =>
+    createEmptyScreenDraft(),
+  );
 
-  const selectionKey = editingRecipe
-    ? `recipe:${editingRecipe.entry?.id ?? '__new__'}`
-    : editing
-      ? `${editing.kind}:${editing.entry?.id ?? '__new__'}`
-      : '__none__';
+  const selectionKey = editingScreen
+    ? `screen:${editingScreen.entry?.id ?? '__new__'}`
+    : editingRecipe
+      ? `recipe:${editingRecipe.entry?.id ?? '__new__'}`
+      : editing
+        ? `${editing.kind}:${editing.entry?.id ?? '__new__'}`
+        : '__none__';
 
   useEffect(() => {
     setDraftTextureUrl(null);
     setError(null);
-    if (editingRecipe) {
+    if (editingScreen) {
+      setSelectedWidgetId(null);
+      if (editingScreen.entry) {
+        setScreenDraft(screenEntryToDraft(editingScreen.entry));
+      } else {
+        setScreenDraft(createEmptyScreenDraft());
+      }
+    } else if (editingRecipe) {
       if (editingRecipe.entry) {
         setRecipeDraft(recipeEntryToDraft(editingRecipe.entry));
       } else {
@@ -126,7 +162,13 @@ export function GuiDashboard({
     }
   }, [selectionKey]);
 
-  const shownError = error ?? (editingRecipe ? recipesError : externalError);
+  const shownError =
+    error ??
+    (editingScreen
+      ? screensError
+      : editingRecipe
+        ? recipesError
+        : externalError);
 
   const findEntry = (
     result: ModElementsResult | null,
@@ -204,6 +246,7 @@ export function GuiDashboard({
     setNotice(null);
     setError(null);
     setDraftTextureUrl(null);
+    onSetEditingScreen(null);
     onSetEditingRecipe(null);
     onSetEditing({ kind, entry: null });
   };
@@ -292,6 +335,122 @@ export function GuiDashboard({
       onSetEditing(fallback ? { kind: fallback.kind, entry: fallback } : null);
     }
   };
+
+  const handleSaveScreen = async () => {
+    const trimmedId = screenDraft.id.trim();
+    if (!trimmedId) {
+      setError(t.screenIdRequired);
+      return;
+    }
+
+    setError(null);
+    setScreenSaving(true);
+    try {
+      const res = await upsertModScreen(projectDir, {
+        id: trimmedId,
+        title: screenDraft.title.trim() || trimmedId,
+        width: screenDraft.width,
+        height: screenDraft.height,
+        widgets: screenDraft.widgets,
+      });
+      setNotice(t.screenSavedHint);
+      onLog(
+        'system',
+        `[M2-1] Saved screen '${modId}:${res.id}' (${res.filePath}, ${res.texturePath})`,
+      );
+      onElementsChanged();
+      const updated = await onReloadScreens();
+      const savedEntry = updated?.screens.find((s) => s.id === res.id) ?? null;
+      if (savedEntry) {
+        onSetEditingScreen({ entry: savedEntry });
+        setScreenDraft(screenEntryToDraft(savedEntry));
+      }
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setScreenSaving(false);
+    }
+  };
+
+  const handleDeleteScreen = async () => {
+    const target = editingScreen?.entry;
+    if (!target) return;
+    const msg = t.screenConfirmDelete.replace(
+      '{id}',
+      modId ? `${modId}:${target.id}` : target.id,
+    );
+    if (!window.confirm(msg)) return;
+
+    setError(null);
+    try {
+      await deleteModScreen(projectDir, target.id);
+      setNotice(null);
+      setSelectedWidgetId(null);
+      onLog('system', `[M2-1] Deleted screen '${modId}:${target.id}'`);
+      onElementsChanged();
+      const updated = await onReloadScreens();
+      const nextScreen = updated?.screens[0] ?? null;
+      if (nextScreen) {
+        onSetEditingScreen({ entry: nextScreen });
+      } else {
+        onSetEditingScreen(null);
+        const fallback = elements?.items[0] ?? elements?.blocks[0] ?? null;
+        onSetEditing(fallback ? { kind: fallback.kind, entry: fallback } : null);
+      }
+    } catch (err) {
+      setError(String(err));
+    }
+  };
+
+  const handleCancelScreenCreate = () => {
+    setError(null);
+    setNotice(null);
+    setSelectedWidgetId(null);
+    const nextScreen = screens?.screens[0] ?? null;
+    if (nextScreen) {
+      onSetEditingScreen({ entry: nextScreen });
+    } else {
+      onSetEditingScreen(null);
+      const fallback = elements?.items[0] ?? elements?.blocks[0] ?? null;
+      onSetEditing(fallback ? { kind: fallback.kind, entry: fallback } : null);
+    }
+  };
+
+  if (editingScreen) {
+    return (
+      <div className="gui-workspace">
+        <ScreenCanvasViewport
+          t={t}
+          modId={modId}
+          entry={editingScreen.entry}
+          draft={screenDraft}
+          selectedWidgetId={selectedWidgetId}
+          onSelectWidget={setSelectedWidgetId}
+          onChangeDraft={setScreenDraft}
+          onOpenJson={onOpenCodeFile}
+        />
+
+        <ScreenInspector
+          t={t}
+          locale={locale}
+          modId={modId}
+          entry={editingScreen.entry}
+          draft={screenDraft}
+          selectedWidgetId={selectedWidgetId}
+          saving={screenSaving}
+          notice={notice}
+          error={shownError}
+          onSelectWidget={setSelectedWidgetId}
+          onChangeDraft={setScreenDraft}
+          onDismissNotice={() => setNotice(null)}
+          onCancelCreate={handleCancelScreenCreate}
+          onSave={handleSaveScreen}
+          onDelete={handleDeleteScreen}
+          onOpenJson={onOpenCodeFile}
+        />
+      </div>
+    );
+  }
 
   if (editingRecipe) {
     return (

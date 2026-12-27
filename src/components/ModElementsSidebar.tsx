@@ -6,6 +6,7 @@ import type {
   ModElementEntry,
   ModElementKind,
   ModRecipeEntry,
+  ModScreenEntry,
   PaletteItem,
 } from '../types';
 import {
@@ -29,12 +30,16 @@ interface ModElementsSidebarProps {
   items: ModElementEntry[];
   blocks: ModElementEntry[];
   recipes: ModRecipeEntry[];
+  screens: ModScreenEntry[];
   selectedKey: string | null;
   selectedRecipeId: string | null;
+  selectedScreenId: string | null;
   onCreateElement: (kind: ModElementKind) => void;
   onSelectElement: (entry: ModElementEntry) => void;
   onCreateRecipe: () => void;
   onSelectRecipe: (entry: ModRecipeEntry) => void;
+  onCreateScreen: () => void;
+  onSelectScreen: (entry: ModScreenEntry) => void;
   onRefresh: () => void;
 }
 
@@ -46,19 +51,23 @@ export function ModElementsSidebar({
   items,
   blocks,
   recipes,
+  screens,
   selectedKey,
   selectedRecipeId,
+  selectedScreenId,
   onCreateElement,
   onSelectElement,
   onCreateRecipe,
   onSelectRecipe,
+  onCreateScreen,
+  onSelectScreen,
   onRefresh,
 }: ModElementsSidebarProps) {
   const [expanded, setExpanded] = useState<Record<SectionKey, boolean>>({
     items: true,
     blocks: true,
     recipes: true,
-    screens: false,
+    screens: true,
   });
 
   const modPaletteMap = useMemo(() => {
@@ -89,6 +98,11 @@ export function ModElementsSidebar({
   const handleCreateRecipeClick = () => {
     setExpanded((prev) => ({ ...prev, recipes: true }));
     onCreateRecipe();
+  };
+
+  const handleCreateScreenClick = () => {
+    setExpanded((prev) => ({ ...prev, screens: true }));
+    onCreateScreen();
   };
 
   const renderElementRow = (entry: ModElementEntry) => {
@@ -318,8 +332,8 @@ export function ModElementsSidebar({
             )}
           </div>
 
-          {/* UI Screens (M2) */}
-          <div className="element-section is-planned">
+          {/* UI Screens (M2-1) */}
+          <div className="element-section">
             <div className="element-section-head">
               <button
                 type="button"
@@ -336,21 +350,61 @@ export function ModElementsSidebar({
                 </span>
                 <ScreenIcon size={13} />
                 <span className="element-section-label">{t.guiUiScreensTitle}</span>
-                <span className="element-section-badge">{t.guiEntryM2Badge}</span>
+                <span className="element-section-count">{screens.length}</span>
               </button>
               <button
                 type="button"
                 className="icon-button element-add-btn"
-                disabled
-                title={`${t.guiUiScreensTitle} (${t.guiEntryM2Badge})`}
-                aria-label={`${t.guiUiScreensTitle} (${t.guiEntryM2Badge})`}
+                title={t.screenNewButton}
+                aria-label={t.screenNewButton}
+                onClick={handleCreateScreenClick}
               >
                 <PlusIcon size={13} />
               </button>
             </div>
             {expanded.screens && (
-              <div className="element-section-empty">
-                {t.sectionPlannedNote} ({t.guiEntryM2Badge})
+              <div className="element-section-body">
+                {screens.length === 0 ? (
+                  <div className="element-section-empty">
+                    {t.modElementsEmptySection}
+                  </div>
+                ) : (
+                  screens.map((screen) => {
+                    const isActive = selectedScreenId === screen.id;
+                    const displayLabel = screen.title || screen.id;
+                    return (
+                      <button
+                        key={screen.id}
+                        type="button"
+                        className={`element-row ${isActive ? 'active' : ''}`}
+                        onClick={() => onSelectScreen(screen)}
+                        title={`${displayLabel} (${screen.width}×${screen.height})`}
+                        aria-current={isActive ? 'true' : undefined}
+                      >
+                        <span className="element-thumb-wrap">
+                          {screen.textureDataUrl ? (
+                            <img
+                              src={screen.textureDataUrl}
+                              alt=""
+                              className="element-thumb"
+                            />
+                          ) : (
+                            <span className="element-thumb-fallback" aria-hidden="true">
+                              S
+                            </span>
+                          )}
+                        </span>
+                        <span className="element-row-label">{displayLabel}</span>
+                        {!screen.managed && (
+                          <span className="element-row-tag">{t.workshopCustomBadge}</span>
+                        )}
+                        <span className="element-row-id">
+                          {screen.width}×{screen.height}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
               </div>
             )}
           </div>

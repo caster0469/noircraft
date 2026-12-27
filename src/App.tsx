@@ -19,6 +19,7 @@ import {
   installJdk,
   listModElements,
   listModRecipes,
+  listModScreens,
   listTargetExtensions,
   listenGradleExit,
   listenGradleLog,
@@ -42,6 +43,8 @@ import type {
   ModElementsResult,
   ModRecipeEntry,
   ModRecipesResult,
+  ModScreenEntry,
+  ModScreensResult,
   ProjectMeta,
   RunStatus,
   SidebarView,
@@ -82,6 +85,11 @@ export function App() {
   const [recipesError, setRecipesError] = useState<string | null>(null);
   const [editingRecipe, setEditingRecipe] = useState<{
     entry: ModRecipeEntry | null;
+  } | null>(null);
+  const [screens, setScreens] = useState<ModScreensResult | null>(null);
+  const [screensError, setScreensError] = useState<string | null>(null);
+  const [editingScreen, setEditingScreen] = useState<{
+    entry: ModScreenEntry | null;
   } | null>(null);
 
   const [jdkInfo, setJdkInfo] = useState<JdkInfo | null>(null);
@@ -199,6 +207,28 @@ export function App() {
     [],
   );
 
+  const loadScreens = useCallback(
+    async (dir: string): Promise<ModScreensResult | null> => {
+      setScreensError(null);
+      try {
+        const result = await listModScreens(dir);
+        setScreens(result);
+        setEditingScreen((prev) => {
+          if (prev?.entry) {
+            const refreshed = result.screens.find((s) => s.id === prev.entry?.id);
+            return refreshed ? { entry: refreshed } : prev;
+          }
+          return prev;
+        });
+        return result;
+      } catch (err) {
+        setScreensError(String(err));
+        return null;
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!projectDir) {
       setElements(null);
@@ -207,13 +237,18 @@ export function App() {
       setRecipes(null);
       setEditingRecipe(null);
       setRecipesError(null);
+      setScreens(null);
+      setEditingScreen(null);
+      setScreensError(null);
       return;
     }
     setEditing(null);
     setEditingRecipe(null);
+    setEditingScreen(null);
     void loadElements(projectDir);
     void loadRecipes(projectDir);
-  }, [projectDir, loadElements, loadRecipes]);
+    void loadScreens(projectDir);
+  }, [projectDir, loadElements, loadRecipes, loadScreens]);
 
   const checkJdk = useCallback(async (major: number) => {
     setJdkChecking(true);
@@ -490,10 +525,12 @@ export function App() {
   }, [bottomPanelOpen, bottomPanelTab]);
 
   const selectedElementKey =
-    !editingRecipe && editing?.entry
+    !editingScreen && !editingRecipe && editing?.entry
       ? `${editing.entry.kind}:${editing.entry.id}`
       : null;
-  const selectedRecipeId = editingRecipe?.entry?.id ?? null;
+  const selectedRecipeId =
+    !editingScreen && editingRecipe?.entry ? editingRecipe.entry.id : null;
+  const selectedScreenId = editingScreen?.entry?.id ?? null;
 
   return (
     <div className="app-shell">
@@ -552,36 +589,61 @@ export function App() {
               t={t}
               locale={locale}
               hasProject={Boolean(projectDir)}
-              modId={elements?.modId ?? recipes?.modId ?? projectMeta?.modId ?? ''}
+              modId={
+                elements?.modId ??
+                recipes?.modId ??
+                screens?.modId ??
+                projectMeta?.modId ??
+                ''
+              }
               items={elements?.items ?? []}
               blocks={elements?.blocks ?? []}
               recipes={recipes?.recipes ?? []}
+              screens={screens?.screens ?? []}
               selectedKey={selectedElementKey}
               selectedRecipeId={selectedRecipeId}
+              selectedScreenId={selectedScreenId}
               onCreateElement={(kind) => {
+                setEditingScreen(null);
                 setEditingRecipe(null);
                 setEditing({ kind, entry: null });
                 setMode('gui');
               }}
               onSelectElement={(entry) => {
+                setEditingScreen(null);
                 setEditingRecipe(null);
                 setEditing({ kind: entry.kind, entry });
                 setMode('gui');
               }}
               onCreateRecipe={() => {
+                setEditingScreen(null);
                 setEditing(null);
                 setEditingRecipe({ entry: null });
                 setMode('gui');
               }}
               onSelectRecipe={(entry) => {
+                setEditingScreen(null);
                 setEditing(null);
                 setEditingRecipe({ entry });
+                setMode('gui');
+              }}
+              onCreateScreen={() => {
+                setEditing(null);
+                setEditingRecipe(null);
+                setEditingScreen({ entry: null });
+                setMode('gui');
+              }}
+              onSelectScreen={(entry) => {
+                setEditing(null);
+                setEditingRecipe(null);
+                setEditingScreen({ entry });
                 setMode('gui');
               }}
               onRefresh={() => {
                 if (projectDir) {
                   void loadElements(projectDir);
                   void loadRecipes(projectDir);
+                  void loadScreens(projectDir);
                 }
               }}
             />
@@ -681,11 +743,15 @@ export function App() {
             elementsError={elementsError}
             editing={editing}
             editingRecipe={editingRecipe}
+            editingScreen={editingScreen}
             recipes={recipes}
             recipesError={recipesError}
+            screens={screens}
+            screensError={screensError}
             modelRevision={modelRevision}
             onSetEditing={setEditing}
             onSetEditingRecipe={setEditingRecipe}
+            onSetEditingScreen={setEditingScreen}
             onReloadElements={async () => {
               if (projectDir) {
                 return loadElements(projectDir);
@@ -695,6 +761,12 @@ export function App() {
             onReloadRecipes={async () => {
               if (projectDir) {
                 return loadRecipes(projectDir);
+              }
+              return null;
+            }}
+            onReloadScreens={async () => {
+              if (projectDir) {
+                return loadScreens(projectDir);
               }
               return null;
             }}

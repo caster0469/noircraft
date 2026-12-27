@@ -347,7 +347,7 @@ pub(crate) fn resolve_project_context(project_dir: &str) -> Result<ProjectContex
     })
 }
 
-fn assets_root(ctx: &ProjectContext) -> PathBuf {
+pub(crate) fn assets_root(ctx: &ProjectContext) -> PathBuf {
     ctx.root.join("src/main/resources/assets").join(&ctx.mod_id)
 }
 
@@ -1250,7 +1250,7 @@ fn generate_block_statements(spec: &BlockSpec, id: &str) -> Vec<String> {
 
 const B64_TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-fn base64_encode(input: &[u8]) -> String {
+pub(crate) fn base64_encode(input: &[u8]) -> String {
     let mut out = String::with_capacity((input.len() + 2) / 3 * 4);
     for chunk in input.chunks(3) {
         let b0 = chunk[0] as u32;
@@ -1344,7 +1344,7 @@ fn push_png_chunk(out: &mut Vec<u8>, chunk_type: &[u8; 4], data: &[u8]) {
     out.extend_from_slice(&crc32_ieee(&crc_input).to_be_bytes());
 }
 
-fn encode_rgba_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
+pub(crate) fn encode_rgba_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
     let mut raw = Vec::with_capacity((width as usize * 4 + 1) * height as usize);
     let stride = width as usize * 4;
     for y in 0..height as usize {

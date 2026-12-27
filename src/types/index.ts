@@ -238,3 +238,65 @@ export type PaletteItem = {
   kind?: ModElementKind;
 };
 
+export type ScreenWidgetType =
+  | 'slot'
+  | 'button'
+  | 'label'
+  | 'progress'
+  | 'player_inventory';
+
+export interface ScreenWidget {
+  id: string;
+  type: ScreenWidgetType;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  slotIndex?: number | null;
+  label?: string | null;
+  eventHook?: string | null;
+}
+
+export interface ScreenSpec {
+  id: string;
+  title: string;
+  width: number;
+  height: number;
+  widgets: ScreenWidget[];
+}
+
+export interface ModScreenEntry {
+  id: string;
+  title: string;
+  width: number;
+  height: number;
+  widgets: ScreenWidget[];
+  filePath: string;
+  texturePath: string;
+  textureDataUrl: string | null;
+  managed: boolean;
+  rawJson: string;
+}
+
+export interface ModScreensResult {
+  modId: string;
+  layoutsDir: string;
+  texturesDir: string;
+  screens: ModScreenEntry[];
+}
+
+export interface UpsertScreenResult {
+  id: string;
+  filePath: string;
+  texturePath: string;
+  textureDataUrl: string;
+  json: string;
+}
+
+export interface ScreenDraft {
+  id: string;
+  title: string;
+  width: number;
+  height: number;
+  widgets: ScreenWidget[];
+}
