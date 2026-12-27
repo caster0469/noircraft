@@ -2,9 +2,22 @@ export type EditorMode = 'gui' | 'code';
 export type ThemeMode = 'dark' | 'light';
 export type TemplateId = 'blank' | 'starter-item';
 export type NewProjectTab = 'beginner' | 'pro' | 'github';
-export type SidebarView = 'explorer' | 'elements' | 'git' | 'run' | 'settings';
+export type SidebarView =
+  | 'explorer'
+  | 'elements'
+  | 'git'
+  | 'extensions'
+  | 'run'
+  | 'settings';
 export type BottomPanelTab = 'console' | 'problems';
 export type WorkshopSection = 'items' | 'blocks';
+export type ExtensionTier = 'official' | 'verified' | 'community';
+export type ExtensionSource = 'bundled' | 'user';
+export type ExtensionFilter =
+  | 'all'
+  | 'installed'
+  | 'registry'
+  | ExtensionTier;
 
 export interface ExtensionTask {
   id: string;
@@ -31,6 +44,34 @@ export interface ExtensionInfo {
   javaVersion: number;
   tasks: ExtensionTask[];
   paths?: ExtensionPaths | null;
+  version?: string | null;
+  author?: string | null;
+  description?: string | null;
+  repoUrl?: string | null;
+  tier?: ExtensionTier | string | null;
+  source?: ExtensionSource | string | null;
+}
+
+export interface RegistryExtensionEntry {
+  id: string;
+  name: string;
+  description: string;
+  loader: string;
+  mcVersion: string;
+  javaVersion: number;
+  tier: 'official' | 'verified' | string;
+  author: string;
+  repoUrl: string;
+  downloadUrl: string;
+  version: string;
+  status: 'available' | 'coming_soon' | string;
+}
+
+export interface ExtensionRegistryResult {
+  entries: RegistryExtensionEntry[];
+  source: 'remote' | 'bundled' | string;
+  registryUrl: string;
+  fallbackReason?: string | null;
 }
 
 export interface ProjectMeta {

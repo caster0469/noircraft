@@ -4,6 +4,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import type {
   BlockSpec,
   ExtensionInfo,
+  ExtensionRegistryResult,
   FileTreeNode,
   GitBranch,
   GitFileDiff,
@@ -43,6 +44,34 @@ import type {
 
 export function listTargetExtensions(): Promise<ExtensionInfo[]> {
   return invoke<ExtensionInfo[]>('list_target_extensions');
+}
+
+export function fetchExtensionRegistry(
+  registryUrl?: string | null,
+): Promise<ExtensionRegistryResult> {
+  return invoke<ExtensionRegistryResult>('fetch_extension_registry', {
+    registryUrl: registryUrl ?? null,
+  });
+}
+
+export function installExtensionFromZip(
+  zipPath: string,
+): Promise<ExtensionInfo> {
+  return invoke<ExtensionInfo>('install_extension_from_zip', { zipPath });
+}
+
+export function installExtensionFromUrl(
+  url: string,
+  tier?: string | null,
+): Promise<ExtensionInfo> {
+  return invoke<ExtensionInfo>('install_extension_from_url', {
+    url,
+    tier: tier ?? null,
+  });
+}
+
+export function uninstallExtension(extensionId: string): Promise<void> {
+  return invoke<void>('uninstall_extension', { extensionId });
 }
 
 export function getDefaultProjectsDir(): Promise<string> {
@@ -251,6 +280,15 @@ export async function pickMtlFile(): Promise<string | null> {
     directory: false,
     multiple: false,
     filters: [{ name: 'Wavefront MTL', extensions: ['mtl'] }],
+  });
+  return typeof selected === 'string' ? selected : null;
+}
+
+export async function pickExtensionZip(): Promise<string | null> {
+  const selected = await open({
+    directory: false,
+    multiple: false,
+    filters: [{ name: 'Extension ZIP', extensions: ['zip'] }],
   });
   return typeof selected === 'string' ? selected : null;
 }

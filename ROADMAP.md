@@ -50,10 +50,14 @@ NoirCraft は、GUI とコードのハイブリッド編集に対応した軽量
 
 - **M3-1: Git / GitHub ワークフロー（完了）**: ブランチ切り替え、差分確認、コミット、GitHub PR 作成・確認のアプリ内統合
 - **M3-2: ファイルウォッチャー双方向同期 & クリック可能なエラーログジャンプ（完了）**: Rust `notify`（約300ms デバウンス、`src/` と Gradle 設定ファイルを監視、`.git/`・`build/`・`.gradle/`・`run/` を除外）による自動同期、未保存編集時の外部変更検知インラインバー、Gradle / `runClient` ログ解析による `問題` / `コンソール` からの Code 該当行ジャンプ
+- **M3-3: GitHub OAuth ログイン・1 クリッククローン & 公開フロー（完了）**: Device Flow ログイン、PAT フォールバック、リポジトリ一覧からの 1 クリッククローン、新規 GitHub リポジトリ作成・`origin` 接続
 
 ---
 
 ## Milestone 4: 公式・検証済み拡張ストア + Noir スタイル公式サイト
 
-- **公式 / 検証済み拡張ストア**: Forge / NeoForge / Fabric などのターゲット拡張やテンプレートを安全に検索・導入できる拡張ストア
-- **Noir スタイル公式サイト**: モノクローム × エメラルドグリーン（`#10b981`）を基調とした公式サイト・ドキュメント・リリース配布ページ
+- **M4-1: アプリ内拡張機能マネージャー & `registry.json` トラストティア（完了）**:
+  - `registry/registry.json` 定義（`forge-1.20.1` 同梱 `official` / `available`、`neoforge-26.1`・`fabric-1.21.1` は `coming_soon`）および日本語仕様書 `docs/EXTENSION_SPEC.md` 整備
+  - Rust 拡張管理コマンド実装（8秒タイムアウト＋同梱フォールバック付きレジストリ取得、zip-slip 対策付きローカル ZIP / GitHub URL 導入、`app_data_dir()/extensions/` 管理、同梱拡張保護付きアンインストール）
+  - 左アクティビティバー `拡張機能` ビュー（Noir モノクローム 1px 罫線 UI、`OFFICIAL` / `VERIFIED` / `COMMUNITY` バッジ、右ペイン `Extension Details`、`NewProjectModal` 即時反映）
+- **M4-2: Noir スタイル公式サイト（予定）**: モノクローム × エメラルドグリーン（`#10b981`）を基調とした公式サイト・ドキュメント・リリース配布ページ

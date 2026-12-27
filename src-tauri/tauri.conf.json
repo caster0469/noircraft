@@ -32,7 +32,8 @@
       "icons/icon.png"
     ],
     "resources": [
-      "../extensions/**/*"
+      "../extensions/**/*",
+      "../registry/**/*"
     ]
   }
 }

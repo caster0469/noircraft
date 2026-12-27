@@ -448,6 +448,64 @@ export interface Translations {
   githubPublishing: string;
   githubPublishSuccess: string;
   githubPublishNoCommitHint: string;
+  // M4-1 Extension Manager
+  activityExtensions: string;
+  extTitle: string;
+  extSearchPlaceholder: string;
+  extInstallCustomBtn: string;
+  extSectionInstalled: string;
+  extSectionRegistry: string;
+  extFilterAll: string;
+  extFilterInstalled: string;
+  extFilterRegistry: string;
+  extTierOfficial: string;
+  extTierVerified: string;
+  extTierCommunity: string;
+  extBundledBadge: string;
+  extInstalledBadge: string;
+  extInstallBtn: string;
+  extInstallingBtn: string;
+  extUninstallBtn: string;
+  extUninstallingBtn: string;
+  extComingSoon: string;
+  extEmptyInstalled: string;
+  extEmptyRegistry: string;
+  extRegistryLoading: string;
+  extRegistryRemote: string;
+  extRegistryBundled: string;
+  extRegistryFallbackHint: string;
+  extDetailsTitle: string;
+  extDetailsEmpty: string;
+  extDetailsJdkLabel: string;
+  extDetailsMcLabel: string;
+  extDetailsLoaderLabel: string;
+  extDetailsVersionLabel: string;
+  extDetailsAuthorLabel: string;
+  extDetailsTierLabel: string;
+  extDetailsSourceLabel: string;
+  extDetailsSourceBundled: string;
+  extDetailsSourceUser: string;
+  extDetailsSourceRegistry: string;
+  extDetailsPathsLabel: string;
+  extDetailsDescriptionLabel: string;
+  extDetailsRepoLabel: string;
+  extOpenGitHub: string;
+  extModalTitle: string;
+  extModalTabUrl: string;
+  extModalTabZip: string;
+  extModalUrlLabel: string;
+  extModalUrlPlaceholder: string;
+  extModalUrlHint: string;
+  extModalZipLabel: string;
+  extModalZipPick: string;
+  extModalZipUnselected: string;
+  extModalZipHint: string;
+  extModalCommunityNote: string;
+  extModalSubmit: string;
+  extModalInstalling: string;
+  extInstallSuccess: string;
+  extUninstallSuccess: string;
+  extConfirmUninstall: string;
 }
 
 const ja: Translations = {
@@ -888,6 +946,63 @@ const ja: Translations = {
   githubPublishing: '公開中...',
   githubPublishSuccess: '{repo} を作成して origin に接続しました。',
   githubPublishNoCommitHint: 'まだコミットがありません。「変更」タブで初回コミット後に Push してください。',
+  activityExtensions: '拡張機能',
+  extTitle: '拡張機能 & ターゲットローダー',
+  extSearchPlaceholder: '拡張機能・ローダー・MC バージョンで検索...',
+  extInstallCustomBtn: 'GitHub URL / ZIP から導入',
+  extSectionInstalled: 'インストール済み',
+  extSectionRegistry: 'レジストリ',
+  extFilterAll: 'すべて',
+  extFilterInstalled: 'インストール済み',
+  extFilterRegistry: 'レジストリ',
+  extTierOfficial: 'OFFICIAL',
+  extTierVerified: 'VERIFIED',
+  extTierCommunity: 'COMMUNITY',
+  extBundledBadge: '同梱',
+  extInstalledBadge: '導入済み',
+  extInstallBtn: 'インストール',
+  extInstallingBtn: '導入中...',
+  extUninstallBtn: 'アンインストール',
+  extUninstallingBtn: '削除中...',
+  extComingSoon: '準備中',
+  extEmptyInstalled: '条件に一致するインストール済み拡張機能はありません。',
+  extEmptyRegistry: '条件に一致するレジストリ項目はありません。',
+  extRegistryLoading: 'レジストリを取得中...',
+  extRegistryRemote: 'リモート',
+  extRegistryBundled: '同梱キャッシュ',
+  extRegistryFallbackHint: 'リモート取得に失敗したため同梱 registry.json を表示しています。',
+  extDetailsTitle: 'Extension Details',
+  extDetailsEmpty: '左の一覧から拡張機能を選択すると詳細が表示されます。',
+  extDetailsJdkLabel: '必須 JDK',
+  extDetailsMcLabel: 'MC バージョン',
+  extDetailsLoaderLabel: 'ローダー',
+  extDetailsVersionLabel: '拡張バージョン',
+  extDetailsAuthorLabel: '作成者',
+  extDetailsTierLabel: 'トラストティア',
+  extDetailsSourceLabel: '導入元',
+  extDetailsSourceBundled: 'アプリ同梱',
+  extDetailsSourceUser: 'ユーザー導入',
+  extDetailsSourceRegistry: 'レジストリ',
+  extDetailsPathsLabel: '対応パス規約',
+  extDetailsDescriptionLabel: '概要',
+  extDetailsRepoLabel: 'リポジトリ',
+  extOpenGitHub: 'GitHub で開く',
+  extModalTitle: 'GitHub URL / ZIP から導入',
+  extModalTabUrl: 'GitHub URL / ZIP URL',
+  extModalTabZip: 'ローカル ZIP',
+  extModalUrlLabel: 'リポジトリ URL または ZIP URL',
+  extModalUrlPlaceholder: 'https://github.com/owner/noircraft-ext-example',
+  extModalUrlHint: 'GitHub リポジトリ URL は自動で archive ZIP に変換されます。',
+  extModalZipLabel: '拡張機能パッケージ (.zip)',
+  extModalZipPick: 'ZIP を選択...',
+  extModalZipUnselected: '未選択',
+  extModalZipHint: 'extension.json / paths.json / templates/ を含む ZIP を指定してください。',
+  extModalCommunityNote: '外部導入の拡張機能は COMMUNITY ティアとして識別され、zip-slip 対策とマニフェスト検証後に導入されます。',
+  extModalSubmit: '検証してインストール',
+  extModalInstalling: '導入中...',
+  extInstallSuccess: '拡張機能「{name}」({id}) をインストールしました。',
+  extUninstallSuccess: '拡張機能「{id}」をアンインストールしました。',
+  extConfirmUninstall: '拡張機能「{name}」({id}) をアンインストールしますか？',
 };
 
 const en: Translations = {
@@ -1328,6 +1443,63 @@ const en: Translations = {
   githubPublishing: 'Publishing...',
   githubPublishSuccess: 'Created {repo} and connected origin.',
   githubPublishNoCommitHint: 'No commits yet. Commit your files in Changes and push to GitHub.',
+  activityExtensions: 'Extensions',
+  extTitle: 'Extensions & Target Loaders',
+  extSearchPlaceholder: 'Search extensions, loaders, or MC versions...',
+  extInstallCustomBtn: 'Install from GitHub URL / ZIP',
+  extSectionInstalled: 'Installed',
+  extSectionRegistry: 'Registry',
+  extFilterAll: 'All',
+  extFilterInstalled: 'Installed',
+  extFilterRegistry: 'Registry',
+  extTierOfficial: 'OFFICIAL',
+  extTierVerified: 'VERIFIED',
+  extTierCommunity: 'COMMUNITY',
+  extBundledBadge: 'Bundled',
+  extInstalledBadge: 'Installed',
+  extInstallBtn: 'Install',
+  extInstallingBtn: 'Installing...',
+  extUninstallBtn: 'Uninstall',
+  extUninstallingBtn: 'Removing...',
+  extComingSoon: 'Coming Soon',
+  extEmptyInstalled: 'No installed extensions match your filter.',
+  extEmptyRegistry: 'No registry entries match your filter.',
+  extRegistryLoading: 'Fetching registry...',
+  extRegistryRemote: 'Remote',
+  extRegistryBundled: 'Bundled Cache',
+  extRegistryFallbackHint: 'Remote registry unavailable; showing bundled registry.json.',
+  extDetailsTitle: 'Extension Details',
+  extDetailsEmpty: 'Select an extension to view JDK requirements, paths, and details.',
+  extDetailsJdkLabel: 'Required JDK',
+  extDetailsMcLabel: 'MC Version',
+  extDetailsLoaderLabel: 'Loader',
+  extDetailsVersionLabel: 'Extension Version',
+  extDetailsAuthorLabel: 'Author',
+  extDetailsTierLabel: 'Trust Tier',
+  extDetailsSourceLabel: 'Source',
+  extDetailsSourceBundled: 'Bundled',
+  extDetailsSourceUser: 'User Installed',
+  extDetailsSourceRegistry: 'Registry',
+  extDetailsPathsLabel: 'Supported Paths',
+  extDetailsDescriptionLabel: 'Description',
+  extDetailsRepoLabel: 'Repository',
+  extOpenGitHub: 'Open on GitHub',
+  extModalTitle: 'Install from GitHub URL / ZIP',
+  extModalTabUrl: 'GitHub URL / ZIP URL',
+  extModalTabZip: 'Local ZIP',
+  extModalUrlLabel: 'Repository URL or ZIP URL',
+  extModalUrlPlaceholder: 'https://github.com/owner/noircraft-ext-example',
+  extModalUrlHint: 'GitHub repo URLs are automatically converted to archive ZIP downloads.',
+  extModalZipLabel: 'Extension Package (.zip)',
+  extModalZipPick: 'Choose ZIP...',
+  extModalZipUnselected: 'None selected',
+  extModalZipHint: 'Select a ZIP containing extension.json, paths.json, and templates/.',
+  extModalCommunityNote: 'Custom packages are tagged COMMUNITY and verified against zip-slip and manifest rules before install.',
+  extModalSubmit: 'Validate & Install',
+  extModalInstalling: 'Installing...',
+  extInstallSuccess: 'Installed extension "{name}" ({id}).',
+  extUninstallSuccess: 'Uninstalled extension "{id}".',
+  extConfirmUninstall: 'Uninstall extension "{name}" ({id})?',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };

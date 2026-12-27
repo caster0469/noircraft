@@ -508,3 +508,14 @@ export function UserIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function ExtensionsIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+      <rect x="15" y="2" width="6" height="6" rx="1" />
+    </Svg>
+  );
+}

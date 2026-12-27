@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-install-extension-from-zip"
+description = "Enables the install_extension_from_zip command without any pre-configured scope."
+commands.allow = ["install_extension_from_zip"]
+
+[[permission]]
+identifier = "deny-install-extension-from-zip"
+description = "Denies the install_extension_from_zip command without any pre-configured scope."
+commands.deny = ["install_extension_from_zip"]
