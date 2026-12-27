@@ -77,6 +77,7 @@ export function App() {
     kind: ModElementKind;
     entry: ModElementEntry | null;
   } | null>(null);
+  const [modelRevision, setModelRevision] = useState<number>(0);
   const [recipes, setRecipes] = useState<ModRecipesResult | null>(null);
   const [recipesError, setRecipesError] = useState<string | null>(null);
   const [editingRecipe, setEditingRecipe] = useState<{
@@ -150,6 +151,7 @@ export function App() {
       try {
         const result = await listModElements(dir);
         setElements(result);
+        setModelRevision((prev) => prev + 1);
         setEditing((prev) => {
           if (prev?.entry) {
             const pool = prev.kind === 'item' ? result.items : result.blocks;
@@ -326,6 +328,9 @@ export function App() {
     try {
       await writeFile(selectedFile, editorContent);
       setSavedContent(editorContent);
+      if (selectedFile.toLowerCase().endsWith('.json')) {
+        setModelRevision((prev) => prev + 1);
+      }
     } catch (err) {
       setLogs((prev) => [
         ...prev,
@@ -636,6 +641,7 @@ export function App() {
           <CodeEditor
             t={t}
             locale={locale}
+            theme={theme}
             mode={mode}
             projectDir={projectDir}
             projectMeta={projectMeta}
@@ -677,6 +683,7 @@ export function App() {
             editingRecipe={editingRecipe}
             recipes={recipes}
             recipesError={recipesError}
+            modelRevision={modelRevision}
             onSetEditing={setEditing}
             onSetEditingRecipe={setEditingRecipe}
             onReloadElements={async () => {

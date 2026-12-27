@@ -1404,6 +1404,213 @@ svg {
   margin-top: 6px;
 }
 
+/* M1-3: Read-only 3D Model Preview (pure monochrome 1px chrome, full-color WebGL canvas) */
+.viewport-stage.is-3d {
+  padding: 0;
+  overflow: hidden;
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.viewport-3d-shell {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.viewport-3d-controls {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--sidebar);
+}
+
+.viewport-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.viewport-ctrl-btn + .viewport-ctrl-btn {
+  border-left: 1px solid var(--border);
+}
+
+.viewport-ctrl-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.viewport-ctrl-btn.active {
+  background: var(--selected);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.viewport-3d-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.viewport-3d-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* FULL COLOR WebGL model viewport — never grayscale or filtered */
+.viewport-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: none;
+  cursor: grab;
+  outline: none;
+}
+
+.viewport-3d-canvas:active {
+  cursor: grabbing;
+}
+
+.viewport-3d-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--sidebar);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.viewport-3d-error {
+  position: absolute;
+  top: 40px;
+  left: 10px;
+  max-width: 340px;
+  padding: 4px 8px;
+  border: 1px solid var(--danger-border);
+  border-radius: 2px;
+  background: var(--sidebar);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--danger);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.viewport-3d-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.viewport-texture-strip {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--sidebar);
+  border-top: 1px solid var(--border);
+}
+
+.viewport-texture-strip-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.viewport-texture-thumb {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--background);
+}
+
+/* FULL COLOR 16x16 texture preview strip — pixelated, never grayscale */
+.viewport-texture-thumb-img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: none;
+  user-select: none;
+}
+
+.viewport-texture-thumb-empty {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  color: var(--muted);
+}
+
+.viewport-texture-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.viewport-texture-meta-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.viewport-texture-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.viewport-model-tag {
+  font-size: 10px;
+  padding: 0 5px;
+}
+
+.viewport-orbit-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* Right Pane: Flat 1px-Divided Properties Inspector (~300px) */
 .inspector-pane {
   flex: 0 0 var(--inspector-width);

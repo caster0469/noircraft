@@ -8,6 +8,7 @@ import type {
   ModRecipeEntry,
   ModRecipesResult,
   ProjectMeta,
+  ThemeMode,
 } from '../types';
 import { GuiDashboard } from './GuiDashboard';
 import { BrandMarkIcon, PlusIcon } from './Icons';
@@ -15,6 +16,7 @@ import { BrandMarkIcon, PlusIcon } from './Icons';
 interface CodeEditorProps {
   t: Translations;
   locale: Locale;
+  theme: ThemeMode;
   mode: EditorMode;
   projectDir: string | null;
   projectMeta: ProjectMeta | null;
@@ -34,6 +36,7 @@ interface CodeEditorProps {
   editingRecipe: { entry: ModRecipeEntry | null } | null;
   recipes: ModRecipesResult | null;
   recipesError: string | null;
+  modelRevision?: number;
   onSetEditing: (
     next: { kind: ModElementKind; entry: ModElementEntry | null } | null,
   ) => void;
@@ -45,6 +48,7 @@ interface CodeEditorProps {
 export function CodeEditor({
   t,
   locale,
+  theme,
   mode,
   projectDir,
   projectMeta,
@@ -64,6 +68,7 @@ export function CodeEditor({
   editingRecipe,
   recipes,
   recipesError,
+  modelRevision = 0,
   onSetEditing,
   onSetEditingRecipe,
   onReloadElements,
@@ -127,6 +132,7 @@ export function CodeEditor({
         <GuiDashboard
           t={t}
           locale={locale}
+          theme={theme}
           projectDir={projectDir}
           projectMeta={projectMeta}
           elements={elements}
@@ -136,6 +142,10 @@ export function CodeEditor({
           editingRecipe={editingRecipe}
           recipes={recipes}
           recipesError={recipesError}
+          modelJsonOverride={
+            filePath && editing?.entry?.modelPath === filePath ? content : null
+          }
+          modelRevision={modelRevision}
           onSetEditing={onSetEditing}
           onSetEditingRecipe={onSetEditingRecipe}
           onReloadElements={onReloadElements}
