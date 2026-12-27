@@ -1,6 +1,7 @@
-import type { KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { Locale, Translations } from '../i18n';
 import type {
+  CodeJumpTarget,
   DiffTarget,
   EditorMode,
   ModElementEntry,
@@ -17,7 +18,26 @@ import type {
 } from '../types';
 import { DiffViewer } from './DiffViewer';
 import { GuiDashboard } from './GuiDashboard';
-import { BrandMarkIcon, PlusIcon } from './Icons';
+import { BrandMarkIcon, CloseIcon, PlusIcon } from './Icons';
+
+const CODE_LINE_HEIGHT_PX = 21;
+const CODE_PADDING_TOP_PX = 12;
+
+function getLineOffsets(text: string, targetLine: number): {
+  clampedLine: number;
+  start: number;
+  end: number;
+} {
+  const lines = text.split('\n');
+  const maxLine = Math.max(1, lines.length);
+  const clampedLine = Math.min(Math.max(1, targetLine), maxLine);
+  let start = 0;
+  for (let i = 0; i < clampedLine - 1; i += 1) {
+    start += lines[i].length + 1;
+  }
+  const end = start + (lines[clampedLine - 1]?.length ?? 0);
+  return { clampedLine, start, end };
+}
 
 interface CodeEditorProps {
   t: Translations;
@@ -29,6 +49,10 @@ interface CodeEditorProps {
   filePath: string | null;
   content: string;
   isDirty: boolean;
+  externalChangeDetected?: boolean;
+  onReloadExternalChange?: () => void;
+  onDismissExternalChange?: () => void;
+  jumpTarget?: CodeJumpTarget | null;
   onChange: (value: string) => void;
   onSave: () => void;
   onOpenCodeFile: (filePath: string) => void;
@@ -73,6 +97,10 @@ export function CodeEditor({
   filePath,
   content,
   isDirty,
+  externalChangeDetected = false,
+  onReloadExternalChange,
+  onDismissExternalChange,
+  jumpTarget = null,
   onChange,
   onSave,
   onOpenCodeFile,
@@ -104,6 +132,65 @@ export function CodeEditor({
   activeDiff = null,
   onCloseDiff,
 }: CodeEditorProps) {
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const highlightRef = useRef<HTMLDivElement | null>(null);
+  const [highlightedLine, setHighlightedLine] = useState<number | null>(null);
+  const lastJumpNonceRef = useRef<number | null>(null);
+
+  // Clear highlight when switching files
+  useEffect(() => {
+    setHighlightedLine(null);
+  }, [filePath]);
+
+  // Apply scroll + native selection + line highlight when a jump target matches the open file
+  useEffect(() => {
+    if (
+      mode !== 'code' ||
+      !filePath ||
+      !jumpTarget ||
+      jumpTarget.filePath !== filePath ||
+      lastJumpNonceRef.current === jumpTarget.nonce
+    ) {
+      return;
+    }
+
+    lastJumpNonceRef.current = jumpTarget.nonce;
+    const { clampedLine, start, end } = getLineOffsets(content, jumpTarget.line);
+    setHighlightedLine(clampedLine);
+
+    requestAnimationFrame(() => {
+      const textarea = textareaRef.current;
+      if (!textarea) return;
+      const targetScrollTop = Math.max(
+        0,
+        CODE_PADDING_TOP_PX +
+          (clampedLine - 1) * CODE_LINE_HEIGHT_PX -
+          textarea.clientHeight * 0.35,
+      );
+      textarea.scrollTop = targetScrollTop;
+      if (highlightRef.current) {
+        const y =
+          CODE_PADDING_TOP_PX +
+          (clampedLine - 1) * CODE_LINE_HEIGHT_PX -
+          targetScrollTop;
+        highlightRef.current.style.transform = `translateY(${y}px)`;
+      }
+      textarea.focus({ preventScroll: true });
+      textarea.setSelectionRange(start, end);
+    });
+  }, [mode, filePath, jumpTarget, content]);
+
+  const handleTextareaScroll = () => {
+    const textarea = textareaRef.current;
+    const highlight = highlightRef.current;
+    if (!textarea || !highlight || highlightedLine === null) return;
+    const y =
+      CODE_PADDING_TOP_PX +
+      (highlightedLine - 1) * CODE_LINE_HEIGHT_PX -
+      textarea.scrollTop;
+    highlight.style.transform = `translateY(${y}px)`;
+  };
+
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
@@ -212,6 +299,9 @@ export function CodeEditor({
               <span className="breadcrumbs-path" title={filePath}>
                 {relativeLabel}
               </span>
+              {highlightedLine !== null && (
+                <span className="breadcrumbs-line">:{highlightedLine}</span>
+              )}
               {isDirty && <i className="dirty-dot" aria-label="unsaved" />}
             </div>
             <div className="breadcrumbs-actions">
@@ -226,13 +316,62 @@ export function CodeEditor({
               </button>
             </div>
           </div>
-          <textarea
-            className="code-textarea"
-            spellCheck={false}
-            value={content}
-            onChange={(e) => onChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-          />
+          {externalChangeDetected && (
+            <div className="external-change-bar" role="status">
+              <span className="external-change-text">
+                {t.externalChangeBanner}
+              </span>
+              <div className="external-change-actions">
+                <button
+                  type="button"
+                  className="btn btn-compact"
+                  onClick={onReloadExternalChange}
+                >
+                  {t.externalChangeReload}
+                </button>
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={onDismissExternalChange}
+                  aria-label={t.dismiss}
+                  title={t.dismiss}
+                >
+                  <CloseIcon size={12} />
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="code-editor-surface">
+            {highlightedLine !== null && (
+              <div
+                ref={highlightRef}
+                className="code-line-highlight"
+                aria-hidden="true"
+                style={{
+                  height: `${CODE_LINE_HEIGHT_PX}px`,
+                  transform: `translateY(${
+                    CODE_PADDING_TOP_PX +
+                    (highlightedLine - 1) * CODE_LINE_HEIGHT_PX -
+                    (textareaRef.current?.scrollTop ?? 0)
+                  }px)`,
+                }}
+              />
+            )}
+            <textarea
+              ref={textareaRef}
+              className="code-textarea"
+              spellCheck={false}
+              value={content}
+              onScroll={handleTextareaScroll}
+              onChange={(e) => {
+                if (highlightedLine !== null) {
+                  setHighlightedLine(null);
+                }
+                onChange(e.target.value);
+              }}
+              onKeyDown={handleKeyDown}
+            />
+          </div>
         </>
       )}
     </main>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityBar } from './components/ActivityBar';
 import { CodeEditor } from './components/CodeEditor';
 import { ConsolePanel, type ProblemEntry } from './components/ConsolePanel';
@@ -15,6 +15,12 @@ import { StatusBar } from './components/StatusBar';
 import { TopBar } from './components/TopBar';
 import { translations, type Locale } from './i18n';
 import {
+  extractModPackageFromMainFile,
+  extractProblemsFromLogs,
+  indexProjectFiles,
+  type LogParseContext,
+} from './lib/logParser';
+import {
   createModProject,
   detectJdk,
   gitStatus,
@@ -27,14 +33,18 @@ import {
   listenGradleExit,
   listenGradleLog,
   listenJdkInstallProgress,
+  listenProjectFilesChanged,
   readDirTree,
   readFile,
   runGradleTask,
+  startProjectWatcher,
   stopGradleTask,
+  stopProjectWatcher,
   writeFile,
 } from './lib/tauri';
 import type {
   BottomPanelTab,
+  CodeJumpTarget,
   DiffTarget,
   EditorMode,
   ExtensionInfo,
@@ -116,38 +126,71 @@ export function App() {
   const [gitChangedCount, setGitChangedCount] = useState<number>(0);
   const [gitRefreshSignal, setGitRefreshSignal] = useState<number>(0);
   const [activeDiff, setActiveDiff] = useState<DiffTarget | null>(null);
+  const [externalChangeDetected, setExternalChangeDetected] =
+    useState<boolean>(false);
+  const [jumpTarget, setJumpTarget] = useState<CodeJumpTarget | null>(null);
+  const jumpNonceRef = useRef<number>(0);
 
   const t = translations[locale];
   const isDirty = selectedFile !== null && editorContent !== savedContent;
+
+  const projectDirRef = useRef<string | null>(projectDir);
+  const selectedFileRef = useRef<string | null>(selectedFile);
+  const savedContentRef = useRef<string>(savedContent);
+  const isDirtyRef = useRef<boolean>(isDirty);
+
+  useEffect(() => {
+    projectDirRef.current = projectDir;
+  }, [projectDir]);
+  useEffect(() => {
+    selectedFileRef.current = selectedFile;
+  }, [selectedFile]);
+  useEffect(() => {
+    savedContentRef.current = savedContent;
+  }, [savedContent]);
+  useEffect(() => {
+    isDirtyRef.current = isDirty;
+  }, [isDirty]);
 
   const activeExtension = useMemo(
     () => extensions.find((ext) => ext.id === activeExtId) ?? extensions[0] ?? null,
     [extensions, activeExtId],
   );
 
-  // Derive Problems tab entries from JDK detection and stderr logs
+  const activeModId =
+    elements?.modId ??
+    recipes?.modId ??
+    screens?.modId ??
+    projectiles?.modId ??
+    projectMeta?.modId ??
+    '';
+
+  const fileIndex = useMemo(() => indexProjectFiles(fileTree), [fileTree]);
+
+  const logParseContext = useMemo<LogParseContext>(
+    () => ({
+      projectDir,
+      modId: activeModId || null,
+      modPackage: extractModPackageFromMainFile(elements?.mainFile),
+      fileIndex,
+    }),
+    [projectDir, activeModId, elements?.mainFile, fileIndex],
+  );
+
+  // Derive Problems tab entries from JDK detection and parsed Gradle/runClient logs
   const problems = useMemo<ProblemEntry[]>(() => {
-    const list: ProblemEntry[] = [];
-    if (!jdkChecking && !jdkInfo?.found) {
-      list.push({
-        id: 'jdk-missing',
-        severity: 'warning',
-        message: t.jdkInstallMissingPrompt,
-        source: 'JDK 17',
-      });
-    }
-    logs.forEach((entry, index) => {
-      if (entry.stream === 'stderr' && entry.line.trim()) {
-        list.push({
-          id: `stderr-${index}`,
-          severity: 'error',
-          message: entry.line.trim(),
-          source: 'Console',
-        });
-      }
-    });
-    return list;
-  }, [jdkChecking, jdkInfo, logs, t.jdkInstallMissingPrompt]);
+    const jdkProblem: ProblemEntry | null =
+      !jdkChecking && !jdkInfo?.found
+        ? {
+            id: 'jdk-missing',
+            severity: 'warning',
+            message: t.jdkInstallMissingPrompt,
+            source: 'JDK 17',
+            category: 'jdk',
+          }
+        : null;
+    return extractProblemsFromLogs(logs, logParseContext, jdkProblem);
+  }, [jdkChecking, jdkInfo, logs, logParseContext, t.jdkInstallMissingPrompt]);
 
   const errorCount = useMemo(
     () => problems.filter((p) => p.severity === 'error').length,
@@ -281,6 +324,8 @@ export function App() {
       setProjectilesError(null);
       setGitChangedCount(0);
       setActiveDiff(null);
+      setExternalChangeDetected(false);
+      setJumpTarget(null);
       return;
     }
     setEditing(null);
@@ -390,12 +435,110 @@ export function App() {
     setFileTree(tree);
   }, []);
 
+  // Manage Rust notify file watcher lifecycle tied to the active projectDir
+  useEffect(() => {
+    if (!projectDir) {
+      void stopProjectWatcher().catch(() => {});
+      return;
+    }
+    void startProjectWatcher(projectDir).catch((err) => {
+      setLogs((prev) => [
+        ...prev,
+        { stream: 'stderr', line: `File watcher error: ${String(err)}` },
+      ]);
+    });
+    return () => {
+      void stopProjectWatcher().catch(() => {});
+    };
+  }, [projectDir]);
+
+  // Bidirectional auto-sync on external file changes
+  useEffect(() => {
+    let unlistenWatcher: (() => void) | undefined;
+
+    listenProjectFilesChanged((event) => {
+      const currentDir = projectDirRef.current;
+      if (!currentDir) return;
+
+      const normEventDir = event.projectDir.replace(/\\/g, '/').replace(/\/+$/, '');
+      const normCurrentDir = currentDir.replace(/\\/g, '/').replace(/\/+$/, '');
+      if (normEventDir.toLowerCase() !== normCurrentDir.toLowerCase()) return;
+
+      void refreshTree(currentDir).catch(() => {});
+      void loadElements(currentDir);
+      void loadRecipes(currentDir);
+      void loadScreens(currentDir);
+      void loadProjectiles(currentDir);
+
+      const touchesAssetOrModel = event.paths.some((p) =>
+        /\.(png|json|obj|mtl)$/i.test(p),
+      );
+      if (touchesAssetOrModel) {
+        setModelRevision((prev) => prev + 1);
+      }
+
+      setGitRefreshSignal((prev) => prev + 1);
+      void gitStatus(currentDir)
+        .then((res) => setGitChangedCount(res.changes.length))
+        .catch(() => {});
+
+      const openFile = selectedFileRef.current;
+      if (!openFile) return;
+
+      const normOpen = openFile.replace(/\\/g, '/');
+      const openRel = normOpen.toLowerCase().startsWith(normCurrentDir.toLowerCase() + '/')
+        ? normOpen.slice(normCurrentDir.length + 1)
+        : null;
+      if (!openRel) return;
+
+      const openChanged = event.paths.some(
+        (rel) => rel.toLowerCase() === openRel.toLowerCase(),
+      );
+      if (!openChanged) return;
+
+      void readFile(openFile)
+        .then((diskContent) => {
+          // Guard against file-switch race
+          if (selectedFileRef.current !== openFile) return;
+          if (diskContent === savedContentRef.current) {
+            setExternalChangeDetected(false);
+            return;
+          }
+          if (!isDirtyRef.current) {
+            setSavedContent(diskContent);
+            setEditorContent(diskContent);
+            setExternalChangeDetected(false);
+          } else {
+            setExternalChangeDetected(true);
+          }
+        })
+        .catch(() => {
+          if (selectedFileRef.current !== openFile) return;
+          if (!isDirtyRef.current) {
+            setSelectedFile(null);
+            setSavedContent('');
+            setEditorContent('');
+            setExternalChangeDetected(false);
+          } else {
+            setExternalChangeDetected(true);
+          }
+        });
+    }).then((fn) => {
+      unlistenWatcher = fn;
+    });
+
+    return () => {
+      unlistenWatcher?.();
+    };
+  }, [refreshTree, loadElements, loadRecipes, loadScreens, loadProjectiles]);
+
   const handleSelectFile = useCallback(async (path: string) => {
     try {
       const content = await readFile(path);
       setSelectedFile(path);
       setSavedContent(content);
       setEditorContent(content);
+      setExternalChangeDetected(false);
       setActiveDiff(null);
       setMode('code');
     } catch (err) {
@@ -406,11 +549,61 @@ export function App() {
     }
   }, []);
 
+  const handleReloadExternalChange = useCallback(async () => {
+    const target = selectedFileRef.current;
+    if (!target) return;
+    try {
+      const content = await readFile(target);
+      setSavedContent(content);
+      setEditorContent(content);
+      setExternalChangeDetected(false);
+    } catch {
+      setLogs((prev) => [
+        ...prev,
+        { stream: 'stderr', line: t.externalChangeFileMissing },
+      ]);
+      setExternalChangeDetected(false);
+    }
+  }, [t.externalChangeFileMissing]);
+
+  const handleJumpToLocation = useCallback(
+    async (filePath: string, line: number, column?: number) => {
+      const nextNonce = ++jumpNonceRef.current;
+      setActiveDiff(null);
+
+      if (selectedFileRef.current === filePath) {
+        setMode('code');
+        setJumpTarget({ filePath, line, column, nonce: nextNonce });
+        return;
+      }
+
+      try {
+        const content = await readFile(filePath);
+        setSelectedFile(filePath);
+        setSavedContent(content);
+        setEditorContent(content);
+        setExternalChangeDetected(false);
+        setMode('code');
+        setJumpTarget({ filePath, line, column, nonce: nextNonce });
+      } catch {
+        setLogs((prev) => [
+          ...prev,
+          {
+            stream: 'stderr',
+            line: t.jumpFileNotFound.replace('{path}', filePath),
+          },
+        ]);
+      }
+    },
+    [t.jumpFileNotFound],
+  );
+
   const handleSaveFile = useCallback(async () => {
     if (!selectedFile || !isDirty) return;
     try {
       await writeFile(selectedFile, editorContent);
       setSavedContent(editorContent);
+      setExternalChangeDetected(false);
       if (selectedFile.toLowerCase().endsWith('.json')) {
         setModelRevision((prev) => prev + 1);
       }
@@ -847,6 +1040,12 @@ export function App() {
             filePath={selectedFile}
             content={editorContent}
             isDirty={isDirty}
+            externalChangeDetected={externalChangeDetected}
+            onReloadExternalChange={() => {
+              void handleReloadExternalChange();
+            }}
+            onDismissExternalChange={() => setExternalChangeDetected(false)}
+            jumpTarget={jumpTarget}
             onChange={setEditorContent}
             onSave={() => {
               void handleSaveFile();
@@ -944,6 +1143,10 @@ export function App() {
             }}
             logs={logs}
             problems={problems}
+            logParseContext={logParseContext}
+            onJumpToLocation={(filePath, line, column) => {
+              void handleJumpToLocation(filePath, line, column);
+            }}
             onClearLogs={() => setLogs([])}
           />
         </div>

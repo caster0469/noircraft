@@ -23,6 +23,7 @@ import type {
   ModRecipesResult,
   ModScreensResult,
   ObjAssetBundle,
+  ProjectFilesChangedEvent,
   ProjectileSpec,
   ProjectCreatedResult,
   RecipeSpec,
@@ -157,6 +158,14 @@ export function stopGradleTask(): Promise<boolean> {
   return invoke<boolean>('stop_gradle_task');
 }
 
+export function startProjectWatcher(projectDir: string): Promise<void> {
+  return invoke<void>('start_project_watcher', { projectDir });
+}
+
+export function stopProjectWatcher(): Promise<void> {
+  return invoke<void>('stop_project_watcher');
+}
+
 export function readDirTree(rootDir: string): Promise<FileTreeNode> {
   return invoke<FileTreeNode>('read_dir_tree', { rootDir });
 }
@@ -256,6 +265,14 @@ export function listenJdkInstallProgress(
   handler: (event: JdkInstallProgressEvent) => void,
 ): Promise<UnlistenFn> {
   return listen<JdkInstallProgressEvent>('jdk-install-progress', (e) =>
+    handler(e.payload),
+  );
+}
+
+export function listenProjectFilesChanged(
+  handler: (event: ProjectFilesChangedEvent) => void,
+): Promise<UnlistenFn> {
+  return listen<ProjectFilesChangedEvent>('project-files-changed', (e) =>
     handler(e.payload),
   );
 }

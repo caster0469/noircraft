@@ -8,6 +8,8 @@ fn main() {
             "install_jdk",
             "run_gradle_task",
             "stop_gradle_task",
+            "start_project_watcher",
+            "stop_project_watcher",
             "read_dir_tree",
             "read_file",
             "write_file",

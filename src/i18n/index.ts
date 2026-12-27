@@ -391,6 +391,17 @@ export interface Translations {
   gitPrStatusMerged: string;
   gitPrAuthSourceGh: string;
   gitPrAuthSourceEnv: string;
+  // M3-2 File Watcher & Log Jump
+  externalChangeBanner: string;
+  externalChangeReload: string;
+  externalChangeFileMissing: string;
+  problemCategoryJavaCompile: string;
+  problemCategoryJsonSyntax: string;
+  problemCategoryCrash: string;
+  problemCategoryJdk: string;
+  problemCategoryGeneral: string;
+  jumpToLocationHint: string;
+  jumpFileNotFound: string;
 }
 
 const ja: Translations = {
@@ -776,6 +787,16 @@ const ja: Translations = {
   gitPrStatusMerged: 'MERGED',
   gitPrAuthSourceGh: 'gh CLI',
   gitPrAuthSourceEnv: 'Token Env',
+  externalChangeBanner: '外部変更を検知 — 再読込',
+  externalChangeReload: '再読込',
+  externalChangeFileMissing: '外部で削除されたファイルのため再読込できませんでした。',
+  problemCategoryJavaCompile: 'Javaコンパイルエラー',
+  problemCategoryJsonSyntax: 'JSON構文エラー',
+  problemCategoryCrash: '起動クラッシュ',
+  problemCategoryJdk: 'JDK設定',
+  problemCategoryGeneral: 'エラー',
+  jumpToLocationHint: 'クリックで Code モードで該当行を開く',
+  jumpFileNotFound: '対象ファイルを開けませんでした: {path}',
 };
 
 const en: Translations = {
@@ -1161,6 +1182,16 @@ const en: Translations = {
   gitPrStatusMerged: 'MERGED',
   gitPrAuthSourceGh: 'gh CLI',
   gitPrAuthSourceEnv: 'Token Env',
+  externalChangeBanner: 'External change detected — Reload',
+  externalChangeReload: 'Reload',
+  externalChangeFileMissing: 'Could not reload because the file was removed externally.',
+  problemCategoryJavaCompile: 'Java Compile Error',
+  problemCategoryJsonSyntax: 'JSON Syntax Error',
+  problemCategoryCrash: 'Launch Crash',
+  problemCategoryJdk: 'JDK Setup',
+  problemCategoryGeneral: 'Error',
+  jumpToLocationHint: 'Click to open this line in Code mode',
+  jumpFileNotFound: 'Could not open target file: {path}',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };

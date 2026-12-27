@@ -83,6 +83,37 @@ export interface GradleTaskResult {
   cancelled: boolean;
 }
 
+export interface ProjectFilesChangedEvent {
+  projectDir: string;
+  paths: string[];
+}
+
+export type ProblemCategory =
+  | 'java_compile'
+  | 'json_syntax'
+  | 'crash'
+  | 'jdk'
+  | 'general';
+
+export interface ProblemEntry {
+  id: string;
+  severity: 'error' | 'warning';
+  message: string;
+  source: string;
+  category?: ProblemCategory;
+  filePath?: string;
+  displayPath?: string;
+  line?: number;
+  column?: number;
+}
+
+export interface CodeJumpTarget {
+  filePath: string;
+  line: number;
+  column?: number;
+  nonce: number;
+}
+
 export interface FileTreeNode {
   name: string;
   path: string;
