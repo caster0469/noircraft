@@ -3,6 +3,7 @@ import type { SidebarView } from '../types';
 import {
   ElementsIcon,
   ExplorerIcon,
+  ExtensionsIcon,
   PlayIcon,
   SettingsIcon,
   SourceControlIcon,
@@ -63,6 +64,17 @@ export function ActivityBar({
             {gitChangedCount > 99 ? '99+' : gitChangedCount}
           </span>
         )}
+      </button>
+
+      <button
+        type="button"
+        className="activity-btn"
+        aria-label={t.activityExtensions}
+        aria-pressed={isSelected('extensions')}
+        title={t.activityExtensions}
+        onClick={() => onSelectView('extensions')}
+      >
+        <ExtensionsIcon size={17} />
       </button>
 
       <button

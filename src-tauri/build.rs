@@ -2,6 +2,10 @@ fn main() {
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
             "list_target_extensions",
+            "fetch_extension_registry",
+            "install_extension_from_zip",
+            "install_extension_from_url",
+            "uninstall_extension",
             "get_default_projects_dir",
             "create_mod_project",
             "detect_jdk",

@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityBar } from './components/ActivityBar';
 import { CodeEditor } from './components/CodeEditor';
 import { ConsolePanel, type ProblemEntry } from './components/ConsolePanel';
+import { ExtensionInstallModal } from './components/ExtensionInstallModal';
+import { ExtensionsSidebar } from './components/ExtensionsSidebar';
+import { ExtensionsView } from './components/ExtensionsView';
 import { FileTree } from './components/FileTree';
 import { GitHubAuthModal } from './components/GitHubAuthModal';
 import { GitHubRepoModal } from './components/GitHubRepoModal';
@@ -26,9 +29,11 @@ import {
 import {
   createModProject,
   detectJdk,
+  fetchExtensionRegistry,
   gitStatus,
   githubGetUser,
   githubLogout,
+  installExtensionFromUrl,
   installJdk,
   listModElements,
   listModProjectiles,
@@ -45,6 +50,7 @@ import {
   startProjectWatcher,
   stopGradleTask,
   stopProjectWatcher,
+  uninstallExtension,
   writeFile,
 } from './lib/tauri';
 import type {
@@ -52,7 +58,9 @@ import type {
   CodeJumpTarget,
   DiffTarget,
   EditorMode,
+  ExtensionFilter,
   ExtensionInfo,
+  ExtensionRegistryResult,
   FileTreeNode,
   GitHubCreateRepoResult,
   GitHubUser,
@@ -69,6 +77,7 @@ import type {
   ModScreenEntry,
   ModScreensResult,
   ProjectMeta,
+  RegistryExtensionEntry,
   RunStatus,
   SidebarView,
   ThemeMode,
@@ -86,6 +95,22 @@ export function App() {
   const [bottomPanelTab, setBottomPanelTab] = useState<BottomPanelTab>('console');
 
   const [extensions, setExtensions] = useState<ExtensionInfo[]>([]);
+  const [extensionRegistry, setExtensionRegistry] =
+    useState<ExtensionRegistryResult | null>(null);
+  const [registryLoading, setRegistryLoading] = useState<boolean>(false);
+  const [extSearchQuery, setExtSearchQuery] = useState<string>('');
+  const [extFilter, setExtFilter] = useState<ExtensionFilter>('all');
+  const [selectedExtDetailId, setSelectedExtDetailId] = useState<string | null>(
+    null,
+  );
+  const [extBusyId, setExtBusyId] = useState<string | null>(null);
+  const [extBanner, setExtBanner] = useState<{
+    kind: 'info' | 'error';
+    text: string;
+  } | null>(null);
+  const [extInstallModalOpen, setExtInstallModalOpen] =
+    useState<boolean>(false);
+  const [extensionsViewOpen, setExtensionsViewOpen] = useState<boolean>(false);
   const [activeExtId, setActiveExtId] = useState<string>('forge-1.20.1');
   const [projectDir, setProjectDir] = useState<string | null>(null);
   const [projectMeta, setProjectMeta] = useState<ProjectMeta | null>(null);
@@ -372,12 +397,138 @@ export function App() {
     }
   }, []);
 
+  const reloadExtensions = useCallback(async (): Promise<ExtensionInfo[]> => {
+    const list = await listTargetExtensions();
+    setExtensions(list);
+    setActiveExtId((prev) =>
+      list.some((ext) => ext.id === prev) ? prev : (list[0]?.id ?? 'forge-1.20.1'),
+    );
+    return list;
+  }, []);
+
+  const loadExtensionRegistry = useCallback(async () => {
+    setRegistryLoading(true);
+    try {
+      const result = await fetchExtensionRegistry();
+      setExtensionRegistry(result);
+    } catch (err) {
+      setExtBanner({ kind: 'error', text: String(err) });
+    } finally {
+      setRegistryLoading(false);
+    }
+  }, []);
+
+  const handleInstallRegistryEntry = useCallback(
+    async (entry: RegistryExtensionEntry) => {
+      if (entry.status !== 'available' || !entry.downloadUrl) return;
+      setExtBusyId(entry.id);
+      setExtBanner(null);
+      try {
+        const installed = await installExtensionFromUrl(
+          entry.downloadUrl,
+          entry.tier,
+        );
+        await reloadExtensions();
+        setSelectedExtDetailId(installed.id);
+        setExtBanner({
+          kind: 'info',
+          text: t.extInstallSuccess
+            .replace('{name}', installed.name)
+            .replace('{id}', installed.id),
+        });
+      } catch (err) {
+        setExtBanner({ kind: 'error', text: String(err) });
+      } finally {
+        setExtBusyId(null);
+      }
+    },
+    [reloadExtensions, t.extInstallSuccess],
+  );
+
+  const handleUninstallExt = useCallback(
+    async (ext: ExtensionInfo) => {
+      if (ext.source === 'bundled' || ext.id === 'forge-1.20.1') return;
+      const confirmed = window.confirm(
+        t.extConfirmUninstall
+          .replace('{name}', ext.name)
+          .replace('{id}', ext.id),
+      );
+      if (!confirmed) return;
+
+      setExtBusyId(ext.id);
+      setExtBanner(null);
+      try {
+        await uninstallExtension(ext.id);
+        await reloadExtensions();
+        setExtBanner({
+          kind: 'info',
+          text: t.extUninstallSuccess.replace('{id}', ext.id),
+        });
+      } catch (err) {
+        setExtBanner({ kind: 'error', text: String(err) });
+      } finally {
+        setExtBusyId(null);
+      }
+    },
+    [reloadExtensions, t.extConfirmUninstall, t.extUninstallSuccess],
+  );
+
+  const handleCustomExtensionInstalled = useCallback(
+    async (installed: ExtensionInfo) => {
+      await reloadExtensions();
+      setSelectedExtDetailId(installed.id);
+      setExtBanner({
+        kind: 'info',
+        text: t.extInstallSuccess
+          .replace('{name}', installed.name)
+          .replace('{id}', installed.id),
+      });
+    },
+    [reloadExtensions, t.extInstallSuccess],
+  );
+
+  const extFilterCounts = useMemo(() => {
+    const installedIds = new Set(extensions.map((ext) => ext.id));
+    const registryById = new Map(
+      (extensionRegistry?.entries ?? []).map((entry) => [entry.id, entry]),
+    );
+    const registryUninstalled = (extensionRegistry?.entries ?? []).filter(
+      (entry) => !installedIds.has(entry.id),
+    );
+    let official = 0;
+    let verified = 0;
+    let community = 0;
+    const countTier = (raw: string | null | undefined) => {
+      const lower = (raw ?? '').trim().toLowerCase();
+      if (lower === 'official') official += 1;
+      else if (lower === 'verified') verified += 1;
+      else community += 1;
+    };
+    for (const ext of extensions) {
+      countTier(
+        ext.tier ??
+          registryById.get(ext.id)?.tier ??
+          (ext.source === 'bundled' || ext.id === 'forge-1.20.1'
+            ? 'official'
+            : 'community'),
+      );
+    }
+    for (const entry of registryUninstalled) {
+      countTier(entry.tier);
+    }
+    return {
+      installed: extensions.length,
+      registry: registryUninstalled.length,
+      official,
+      verified,
+      community,
+    };
+  }, [extensions, extensionRegistry]);
+
   useEffect(() => {
-    listTargetExtensions()
+    reloadExtensions()
       .then((list) => {
-        setExtensions(list);
         if (list.length > 0) {
-          setActiveExtId(list[0].id);
           checkJdk(list[0].javaVersion);
         } else {
           checkJdk(17);
@@ -390,7 +541,18 @@ export function App() {
         ]);
         checkJdk(17);
       });
-  }, [checkJdk]);
+  }, [reloadExtensions, checkJdk]);
+
+  useEffect(() => {
+    if (extensionsViewOpen && !extensionRegistry && !registryLoading) {
+      void loadExtensionRegistry();
+    }
+  }, [
+    extensionsViewOpen,
+    extensionRegistry,
+    registryLoading,
+    loadExtensionRegistry,
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -565,6 +727,7 @@ export function App() {
       setEditorContent(content);
       setExternalChangeDetected(false);
       setActiveDiff(null);
+      setExtensionsViewOpen(false);
       setMode('code');
     } catch (err) {
       setLogs((prev) => [
@@ -595,6 +758,7 @@ export function App() {
     async (filePath: string, line: number, column?: number) => {
       const nextNonce = ++jumpNonceRef.current;
       setActiveDiff(null);
+      setExtensionsViewOpen(false);
 
       if (selectedFileRef.current === filePath) {
         setMode('code');
@@ -710,6 +874,7 @@ export function App() {
       setMode(params.openInCode ? 'code' : 'gui');
       setSidebarView(params.openInCode ? 'explorer' : 'elements');
       setSidebarOpen(true);
+      setExtensionsViewOpen(false);
       setLogs((prev) => [
         ...prev,
         {
@@ -729,6 +894,7 @@ export function App() {
       setEditorContent('');
       setExternalChangeDetected(false);
       setActiveDiff(null);
+      setExtensionsViewOpen(false);
       setProjectDir(dir);
       void refreshTree(dir).catch(() => {});
       setGitRefreshSignal((prev) => prev + 1);
@@ -879,14 +1045,30 @@ export function App() {
 
   const handleSelectSidebarView = useCallback(
     (view: SidebarView) => {
+      if (view === 'extensions') {
+        if (sidebarOpen && sidebarView === 'extensions' && extensionsViewOpen) {
+          setSidebarOpen(false);
+          setExtensionsViewOpen(false);
+        } else {
+          setSidebarView('extensions');
+          setSidebarOpen(true);
+          setActiveDiff(null);
+          setExtensionsViewOpen(true);
+        }
+        return;
+      }
+
       if (sidebarOpen && sidebarView === view) {
         setSidebarOpen(false);
       } else {
         setSidebarView(view);
         setSidebarOpen(true);
       }
+      if (view === 'elements' || view === 'explorer') {
+        setExtensionsViewOpen(false);
+      }
     },
-    [sidebarOpen, sidebarView],
+    [sidebarOpen, sidebarView, extensionsViewOpen],
   );
 
   const handleToggleProblems = useCallback(() => {
@@ -920,6 +1102,7 @@ export function App() {
         mode={mode}
         onModeChange={(nextMode) => {
           setActiveDiff(null);
+          setExtensionsViewOpen(false);
           setMode(nextMode);
         }}
         isDirty={isDirty}
@@ -1094,6 +1277,26 @@ export function App() {
                 void handleGitHubLogout();
               }}
             />
+          ) : sidebarView === 'extensions' ? (
+            <ExtensionsSidebar
+              t={t}
+              activeFilter={extFilter}
+              installedCount={extFilterCounts.installed}
+              registryCount={extFilterCounts.registry}
+              officialCount={extFilterCounts.official}
+              verifiedCount={extFilterCounts.verified}
+              communityCount={extFilterCounts.community}
+              registryLoading={registryLoading}
+              onSelectFilter={(filter) => {
+                setExtFilter(filter);
+                setExtensionsViewOpen(true);
+              }}
+              onRefresh={() => {
+                void reloadExtensions().catch(() => {});
+                void loadExtensionRegistry();
+              }}
+              onOpenInstallModal={() => setExtInstallModalOpen(true)}
+            />
           ) : sidebarView === 'run' ? (
             <RunManagerSidebar
               t={t}
@@ -1134,6 +1337,34 @@ export function App() {
           ))}
 
         <div className="editor-area">
+          {extensionsViewOpen ? (
+            <ExtensionsView
+              t={t}
+              extensions={extensions}
+              registry={extensionRegistry}
+              registryLoading={registryLoading}
+              searchQuery={extSearchQuery}
+              activeFilter={extFilter}
+              selectedId={selectedExtDetailId}
+              busyExtId={extBusyId}
+              banner={extBanner}
+              onSearchChange={setExtSearchQuery}
+              onSelectExt={setSelectedExtDetailId}
+              onInstallRegistryEntry={(entry) => {
+                void handleInstallRegistryEntry(entry);
+              }}
+              onUninstallExtension={(ext) => {
+                void handleUninstallExt(ext);
+              }}
+              onRefresh={() => {
+                void reloadExtensions().catch(() => {});
+                void loadExtensionRegistry();
+              }}
+              onOpenInstallModal={() => setExtInstallModalOpen(true)}
+              onDismissBanner={() => setExtBanner(null)}
+              onClose={() => setExtensionsViewOpen(false)}
+            />
+          ) : (
           <CodeEditor
             t={t}
             locale={locale}
@@ -1233,6 +1464,7 @@ export function App() {
               return null;
             }}
           />
+          )}
 
           <ConsolePanel
             t={t}
@@ -1327,6 +1559,13 @@ export function App() {
         onClose={() => setPublishRepoModalOpen(false)}
         onPublished={handleRepoPublished}
         onRequireAuth={() => setGithubAuthOpen(true)}
+      />
+
+      <ExtensionInstallModal
+        t={t}
+        open={extInstallModalOpen}
+        onClose={() => setExtInstallModalOpen(false)}
+        onInstalled={handleCustomExtensionInstalled}
       />
     </div>
   );

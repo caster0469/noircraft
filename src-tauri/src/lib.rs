@@ -26,6 +26,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             extensions::list_target_extensions,
+            extensions::fetch_extension_registry,
+            extensions::install_extension_from_zip,
+            extensions::install_extension_from_url,
+            extensions::uninstall_extension,
             extensions::get_default_projects_dir,
             extensions::create_mod_project,
             jdk::detect_jdk,

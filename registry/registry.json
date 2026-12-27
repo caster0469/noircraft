@@ -1,0 +1,44 @@
+[
+  {
+    "id": "forge-1.20.1",
+    "name": "Forge 1.20.1",
+    "description": "Minecraft Forge 1.20.1 (47.4.0) 向け公式ターゲット拡張。Blank / Starter Item テンプレートと GUI 各種スタジオに対応（アプリ同梱）。",
+    "loader": "forge",
+    "mcVersion": "1.20.1",
+    "javaVersion": 17,
+    "tier": "official",
+    "author": "NoirCraft Official",
+    "repoUrl": "https://github.com/caster0469/noircraft",
+    "downloadUrl": "",
+    "version": "1.0.0",
+    "status": "available"
+  },
+  {
+    "id": "neoforge-26.1",
+    "name": "NeoForge 26.1",
+    "description": "NeoForge 26.1 向け公式ターゲット拡張（Java 25 対応予定）。現在テンプレート・パス規約を準備中です。",
+    "loader": "neoforge",
+    "mcVersion": "26.1",
+    "javaVersion": 25,
+    "tier": "official",
+    "author": "NoirCraft Official",
+    "repoUrl": "https://github.com/caster0469/noircraft",
+    "downloadUrl": "",
+    "version": "0.1.0",
+    "status": "coming_soon"
+  },
+  {
+    "id": "fabric-1.21.1",
+    "name": "Fabric 1.21.1",
+    "description": "Fabric 1.21.1 (Fabric Loom / Fabric API) 向けターゲット拡張（Java 21 対応予定）。現在テンプレート・パス規約を準備中です。",
+    "loader": "fabric",
+    "mcVersion": "1.21.1",
+    "javaVersion": 21,
+    "tier": "verified",
+    "author": "NoirCraft Community",
+    "repoUrl": "https://github.com/caster0469/noircraft",
+    "downloadUrl": "",
+    "version": "0.1.0",
+    "status": "coming_soon"
+  }
+]
