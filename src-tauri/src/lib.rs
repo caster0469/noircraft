@@ -70,6 +70,7 @@ pub fn run() {
             github::github_poll_device_auth,
             github::github_cancel_device_auth,
             github::github_get_user,
+            github::github_login_with_token,
             github::github_logout,
             github::github_open_url,
             github::github_list_repos,

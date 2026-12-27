@@ -52,6 +52,7 @@
     "allow-github-poll-device-auth",
     "allow-github-cancel-device-auth",
     "allow-github-get-user",
+    "allow-github-login-with-token",
     "allow-github-logout",
     "allow-github-open-url",
     "allow-github-list-repos",
