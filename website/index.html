@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NoirCraft — GUI + Code ハイブリッド Minecraft Mod エディタ</title>
+    <meta
+      name="description"
+      content="NoirCraft は AI 機能なし・標準 Gradle/Java/JSON 準拠の GUI + Code ハイブリッド Minecraft Mod エディタです。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="NoirCraft — Hybrid Minecraft Mod Editor" />
+    <meta
+      property="og:description"
+      content="Minimal, lightweight, AI-free GUI + Code hybrid Minecraft Mod editor with standard Gradle/Java/JSON output."
+    />
+    <meta name="theme-color" content="#141414" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Crect x='0.75' y='0.75' width='14.5' height='14.5' rx='2.5' fill='%23141414' stroke='%23343434' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='6' height='6' rx='0.75' fill='%23D8DEE5'/%3E%3C/svg%3E"
+    />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('noircraft-theme');
+          if (t === 'light' || t === 'dark') {
+            document.documentElement.setAttribute('data-theme', t);
+          }
+          var l = localStorage.getItem('noircraft-lang');
+          if (l === 'en' || l === 'ja') {
+            document.documentElement.lang = l;
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
