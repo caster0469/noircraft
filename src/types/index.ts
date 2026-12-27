@@ -178,3 +178,63 @@ export interface UpsertElementResult {
   mainFile: string;
   writtenFiles: string[];
 }
+
+export type RecipeType =
+  | 'minecraft:crafting_shaped'
+  | 'minecraft:crafting_shapeless';
+
+export type RecipeCategory = 'misc' | 'building' | 'equipment' | 'redstone';
+
+export interface RecipeSpec {
+  id: string;
+  type: RecipeType;
+  category: RecipeCategory;
+  group?: string | null;
+  grid: (string | null)[];
+  resultItem: string;
+  resultCount: number;
+}
+
+export interface ModRecipeEntry {
+  id: string;
+  filePath: string;
+  type: string;
+  managed: boolean;
+  category: RecipeCategory;
+  group: string | null;
+  grid: (string | null)[];
+  resultItem: string;
+  resultCount: number;
+  rawJson: string;
+}
+
+export interface ModRecipesResult {
+  modId: string;
+  recipesDir: string;
+  recipes: ModRecipeEntry[];
+}
+
+export interface UpsertRecipeResult {
+  id: string;
+  filePath: string;
+  json: string;
+}
+
+export interface RecipeDraft {
+  id: string;
+  type: RecipeType;
+  category: RecipeCategory;
+  group: string;
+  grid: (string | null)[];
+  resultItem: string;
+  resultCount: number;
+}
+
+export type PaletteItem = {
+  id: string;
+  label: string;
+  source: 'mod' | 'vanilla' | 'custom';
+  textureUrl: string | null;
+  kind?: ModElementKind;
+};
+

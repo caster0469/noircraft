@@ -1,6 +1,13 @@
-import { useState } from 'react';
-import type { Translations } from '../i18n';
-import type { ModElementEntry, ModElementKind } from '../types';
+import { useMemo, useState } from 'react';
+import type { Locale, Translations } from '../i18n';
+import { RECIPE_TYPE_SHAPELESS } from '../lib/recipes';
+import { resolveItemVisual } from '../lib/vanillaItems';
+import type {
+  ModElementEntry,
+  ModElementKind,
+  ModRecipeEntry,
+  PaletteItem,
+} from '../types';
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -16,31 +23,58 @@ type SectionKey = 'items' | 'blocks' | 'recipes' | 'screens';
 
 interface ModElementsSidebarProps {
   t: Translations;
+  locale: Locale;
   hasProject: boolean;
+  modId: string;
   items: ModElementEntry[];
   blocks: ModElementEntry[];
+  recipes: ModRecipeEntry[];
   selectedKey: string | null;
+  selectedRecipeId: string | null;
   onCreateElement: (kind: ModElementKind) => void;
   onSelectElement: (entry: ModElementEntry) => void;
+  onCreateRecipe: () => void;
+  onSelectRecipe: (entry: ModRecipeEntry) => void;
   onRefresh: () => void;
 }
 
 export function ModElementsSidebar({
   t,
+  locale,
   hasProject,
+  modId,
   items,
   blocks,
+  recipes,
   selectedKey,
+  selectedRecipeId,
   onCreateElement,
   onSelectElement,
+  onCreateRecipe,
+  onSelectRecipe,
   onRefresh,
 }: ModElementsSidebarProps) {
   const [expanded, setExpanded] = useState<Record<SectionKey, boolean>>({
     items: true,
     blocks: true,
-    recipes: false,
+    recipes: true,
     screens: false,
   });
+
+  const modPaletteMap = useMemo(() => {
+    const map = new Map<string, PaletteItem>();
+    for (const entry of [...items, ...blocks]) {
+      const fullId = modId ? `${modId}:${entry.id}` : entry.id;
+      map.set(fullId, {
+        id: fullId,
+        label: entry.nameJa || entry.nameEn || entry.id,
+        source: 'mod',
+        textureUrl: entry.textureDataUrl,
+        kind: entry.kind,
+      });
+    }
+    return map;
+  }, [items, blocks, modId]);
 
   const toggleSection = (key: SectionKey) => {
     setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -50,6 +84,11 @@ export function ModElementsSidebar({
     const key: SectionKey = kind === 'item' ? 'items' : 'blocks';
     setExpanded((prev) => ({ ...prev, [key]: true }));
     onCreateElement(kind);
+  };
+
+  const handleCreateRecipeClick = () => {
+    setExpanded((prev) => ({ ...prev, recipes: true }));
+    onCreateRecipe();
   };
 
   const renderElementRow = (entry: ModElementEntry) => {
@@ -198,8 +237,8 @@ export function ModElementsSidebar({
             )}
           </div>
 
-          {/* Recipes (M1-2) */}
-          <div className="element-section is-planned">
+          {/* Recipes */}
+          <div className="element-section">
             <div className="element-section-head">
               <button
                 type="button"
@@ -216,21 +255,65 @@ export function ModElementsSidebar({
                 </span>
                 <RecipeIcon size={13} />
                 <span className="element-section-label">{t.guiRecipesTitle}</span>
-                <span className="element-section-badge">M1-2</span>
+                <span className="element-section-count">{recipes.length}</span>
               </button>
               <button
                 type="button"
                 className="icon-button element-add-btn"
-                disabled
-                title={`${t.guiRecipesTitle} (M1-2)`}
-                aria-label={`${t.guiRecipesTitle} (M1-2)`}
+                title={t.recipeNewButton}
+                aria-label={t.recipeNewButton}
+                onClick={handleCreateRecipeClick}
               >
                 <PlusIcon size={13} />
               </button>
             </div>
             {expanded.recipes && (
-              <div className="element-section-empty">
-                {t.sectionPlannedNote} (M1-2)
+              <div className="element-section-body">
+                {recipes.length === 0 ? (
+                  <div className="element-section-empty">
+                    {t.modElementsEmptySection}
+                  </div>
+                ) : (
+                  recipes.map((recipe) => {
+                    const isActive = selectedRecipeId === recipe.id;
+                    const visual = resolveItemVisual(
+                      recipe.resultItem,
+                      modPaletteMap,
+                      locale,
+                    );
+                    const typeTag = !recipe.managed
+                      ? t.workshopCustomBadge
+                      : recipe.type === RECIPE_TYPE_SHAPELESS
+                        ? t.recipeShapelessBadge
+                        : t.recipeShapedBadge;
+                    return (
+                      <button
+                        key={recipe.id}
+                        type="button"
+                        className={`element-row ${isActive ? 'active' : ''}`}
+                        onClick={() => onSelectRecipe(recipe)}
+                        title={`${recipe.id} → ${recipe.resultItem || '?'} (×${recipe.resultCount})`}
+                        aria-current={isActive ? 'true' : undefined}
+                      >
+                        <span className="element-thumb-wrap">
+                          {visual.textureUrl ? (
+                            <img
+                              src={visual.textureUrl}
+                              alt=""
+                              className="element-thumb"
+                            />
+                          ) : (
+                            <span className="element-thumb-fallback" aria-hidden="true">
+                              R
+                            </span>
+                          )}
+                        </span>
+                        <span className="element-row-label">{recipe.id}</span>
+                        <span className="element-row-tag">{typeTag}</span>
+                      </button>
+                    );
+                  })
+                )}
               </div>
             )}
           </div>

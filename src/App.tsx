@@ -18,6 +18,7 @@ import {
   detectJdk,
   installJdk,
   listModElements,
+  listModRecipes,
   listTargetExtensions,
   listenGradleExit,
   listenGradleLog,
@@ -39,6 +40,8 @@ import type {
   ModElementEntry,
   ModElementKind,
   ModElementsResult,
+  ModRecipeEntry,
+  ModRecipesResult,
   ProjectMeta,
   RunStatus,
   SidebarView,
@@ -73,6 +76,11 @@ export function App() {
   const [editing, setEditing] = useState<{
     kind: ModElementKind;
     entry: ModElementEntry | null;
+  } | null>(null);
+  const [recipes, setRecipes] = useState<ModRecipesResult | null>(null);
+  const [recipesError, setRecipesError] = useState<string | null>(null);
+  const [editingRecipe, setEditingRecipe] = useState<{
+    entry: ModRecipeEntry | null;
   } | null>(null);
 
   const [jdkInfo, setJdkInfo] = useState<JdkInfo | null>(null);
@@ -167,16 +175,43 @@ export function App() {
     [],
   );
 
+  const loadRecipes = useCallback(
+    async (dir: string): Promise<ModRecipesResult | null> => {
+      setRecipesError(null);
+      try {
+        const result = await listModRecipes(dir);
+        setRecipes(result);
+        setEditingRecipe((prev) => {
+          if (prev?.entry) {
+            const refreshed = result.recipes.find((r) => r.id === prev.entry?.id);
+            return refreshed ? { entry: refreshed } : prev;
+          }
+          return prev;
+        });
+        return result;
+      } catch (err) {
+        setRecipesError(String(err));
+        return null;
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!projectDir) {
       setElements(null);
       setEditing(null);
       setElementsError(null);
+      setRecipes(null);
+      setEditingRecipe(null);
+      setRecipesError(null);
       return;
     }
     setEditing(null);
+    setEditingRecipe(null);
     void loadElements(projectDir);
-  }, [projectDir, loadElements]);
+    void loadRecipes(projectDir);
+  }, [projectDir, loadElements, loadRecipes]);
 
   const checkJdk = useCallback(async (major: number) => {
     setJdkChecking(true);
@@ -449,9 +484,11 @@ export function App() {
     }
   }, [bottomPanelOpen, bottomPanelTab]);
 
-  const selectedElementKey = editing?.entry
-    ? `${editing.entry.kind}:${editing.entry.id}`
-    : null;
+  const selectedElementKey =
+    !editingRecipe && editing?.entry
+      ? `${editing.entry.kind}:${editing.entry.id}`
+      : null;
+  const selectedRecipeId = editingRecipe?.entry?.id ?? null;
 
   return (
     <div className="app-shell">
@@ -508,21 +545,38 @@ export function App() {
           (sidebarView === 'elements' ? (
             <ModElementsSidebar
               t={t}
+              locale={locale}
               hasProject={Boolean(projectDir)}
+              modId={elements?.modId ?? recipes?.modId ?? projectMeta?.modId ?? ''}
               items={elements?.items ?? []}
               blocks={elements?.blocks ?? []}
+              recipes={recipes?.recipes ?? []}
               selectedKey={selectedElementKey}
+              selectedRecipeId={selectedRecipeId}
               onCreateElement={(kind) => {
+                setEditingRecipe(null);
                 setEditing({ kind, entry: null });
                 setMode('gui');
               }}
               onSelectElement={(entry) => {
+                setEditingRecipe(null);
                 setEditing({ kind: entry.kind, entry });
+                setMode('gui');
+              }}
+              onCreateRecipe={() => {
+                setEditing(null);
+                setEditingRecipe({ entry: null });
+                setMode('gui');
+              }}
+              onSelectRecipe={(entry) => {
+                setEditing(null);
+                setEditingRecipe({ entry });
                 setMode('gui');
               }}
               onRefresh={() => {
                 if (projectDir) {
                   void loadElements(projectDir);
+                  void loadRecipes(projectDir);
                 }
               }}
             />
@@ -620,10 +674,20 @@ export function App() {
             elementsLoading={elementsLoading}
             elementsError={elementsError}
             editing={editing}
+            editingRecipe={editingRecipe}
+            recipes={recipes}
+            recipesError={recipesError}
             onSetEditing={setEditing}
+            onSetEditingRecipe={setEditingRecipe}
             onReloadElements={async () => {
               if (projectDir) {
                 return loadElements(projectDir);
+              }
+              return null;
+            }}
+            onReloadRecipes={async () => {
+              if (projectDir) {
+                return loadRecipes(projectDir);
               }
               return null;
             }}
