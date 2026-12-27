@@ -14,6 +14,8 @@
     "allow-install-jdk",
     "allow-run-gradle-task",
     "allow-stop-gradle-task",
+    "allow-start-project-watcher",
+    "allow-stop-project-watcher",
     "allow-read-dir-tree",
     "allow-read-file",
     "allow-write-file",
