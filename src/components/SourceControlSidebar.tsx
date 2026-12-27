@@ -19,17 +19,24 @@ import type {
   GitChangeStatus,
   GitHubPrListResult,
   GitHubPullRequest,
+  GitHubUser,
   GitStatus,
 } from '../types';
 import {
   AlertCircleIcon,
   CloseIcon,
+  DownloadIcon,
   FileTextIcon,
   GitBranchIcon,
   GitBranchPlusIcon,
+  GitHubIcon,
+  LogInIcon,
+  LogOutIcon,
   MinusIcon,
   PlusIcon,
   RefreshIcon,
+  UploadIcon,
+  UserIcon,
 } from './Icons';
 import { PullRequestsPanel } from './PullRequestsPanel';
 
@@ -42,6 +49,11 @@ interface SourceControlSidebarProps {
   onChangedCountChange: (count: number) => void;
   onLog?: (stream: 'stdout' | 'stderr' | 'system', line: string) => void;
   refreshSignal?: number;
+  githubUser?: GitHubUser | null;
+  onOpenGitHubAuth?: () => void;
+  onOpenGitHubRepos?: () => void;
+  onOpenPublishRepo?: () => void;
+  onGitHubLogout?: () => void;
 }
 
 function statusBadge(status: GitChangeStatus): string {
@@ -81,6 +93,11 @@ export function SourceControlSidebar({
   onChangedCountChange,
   onLog,
   refreshSignal = 0,
+  githubUser = null,
+  onOpenGitHubAuth,
+  onOpenGitHubRepos,
+  onOpenPublishRepo,
+  onGitHubLogout,
 }: SourceControlSidebarProps) {
   const [activeTab, setActiveTab] = useState<'changes' | 'pullRequests'>(
     'changes',
@@ -371,6 +388,17 @@ export function SourceControlSidebar({
       <div className="sidebar-heading">
         <h2>{t.gitTitle}</h2>
         <div className="sidebar-tools">
+          {onOpenGitHubRepos && (
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={t.githubOpenRepoTitle}
+              title={t.githubOpenRepoTitle}
+              onClick={onOpenGitHubRepos}
+            >
+              <DownloadIcon size={13} />
+            </button>
+          )}
           <button
             type="button"
             className="icon-button"
@@ -382,6 +410,53 @@ export function SourceControlSidebar({
             <RefreshIcon size={13} />
           </button>
         </div>
+      </div>
+
+      <div className="gh-sc-bar">
+        {githubUser ? (
+          <>
+            <button
+              type="button"
+              className="gh-sc-user"
+              title={`@${githubUser.login}`}
+              onClick={onOpenGitHubAuth}
+            >
+              {githubUser.avatarUrl ? (
+                <img
+                  src={githubUser.avatarUrl}
+                  alt={githubUser.login}
+                  width={18}
+                  height={18}
+                  className="gh-sc-avatar"
+                />
+              ) : (
+                <UserIcon size={13} />
+              )}
+              <span className="gh-sc-login">@{githubUser.login}</span>
+            </button>
+            {onGitHubLogout && (
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={t.githubLogout}
+                title={t.githubLogout}
+                onClick={onGitHubLogout}
+              >
+                <LogOutIcon size={12} />
+              </button>
+            )}
+          </>
+        ) : (
+          <button
+            type="button"
+            className="sc-button-secondary gh-inline-btn gh-full-btn gh-sc-login-btn"
+            onClick={onOpenGitHubAuth}
+          >
+            <GitHubIcon size={13} />
+            <span>{t.githubLogin}</span>
+            <LogInIcon size={12} />
+          </button>
+        )}
       </div>
 
       {error && (
@@ -402,6 +477,16 @@ export function SourceControlSidebar({
       {!status ? null : status.state === 'noWorkspace' || !projectDir ? (
         <div className="sidebar-empty">
           <p>{t.gitNoWorkspace}</p>
+          {onOpenGitHubRepos && (
+            <button
+              type="button"
+              className="sc-button-secondary gh-inline-btn sc-init-btn"
+              onClick={onOpenGitHubRepos}
+            >
+              <DownloadIcon size={13} />
+              <span>{t.githubOpenRepoAction}</span>
+            </button>
+          )}
         </div>
       ) : status.state === 'gitNotInstalled' ? (
         <div className="sidebar-empty">
@@ -418,6 +503,17 @@ export function SourceControlSidebar({
           >
             {t.gitInitRepo}
           </button>
+          {onOpenPublishRepo && (
+            <button
+              type="button"
+              className="sc-button-secondary gh-inline-btn sc-init-btn"
+              disabled={busy}
+              onClick={githubUser ? onOpenPublishRepo : onOpenGitHubAuth}
+            >
+              <UploadIcon size={13} />
+              <span>{t.githubPublishAction}</span>
+            </button>
+          )}
         </div>
       ) : (
         ready && (
@@ -461,9 +557,23 @@ export function SourceControlSidebar({
                 }}
                 onSelectPr={handleSelectPr}
                 onError={(msg) => setError(msg)}
+                onOpenGitHubAuth={onOpenGitHubAuth}
               />
             ) : (
               <>
+                {!status.remoteUrl && onOpenPublishRepo && (
+                  <div className="gh-publish-banner">
+                    <button
+                      type="button"
+                      className="sc-button-primary gh-inline-btn gh-full-btn"
+                      disabled={busy}
+                      onClick={githubUser ? onOpenPublishRepo : onOpenGitHubAuth}
+                    >
+                      <UploadIcon size={13} />
+                      <span>{t.githubPublishAction}</span>
+                    </button>
+                  </div>
+                )}
                 <div className="sc-branch-bar">
                   <div className="sc-branch-select-wrap">
                     <GitBranchIcon size={13} />
