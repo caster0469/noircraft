@@ -13,9 +13,12 @@ import type {
   JdkInstallProgressEvent,
   ModElementKind,
   ModElementsResult,
+  ModRecipesResult,
   ProjectCreatedResult,
+  RecipeSpec,
   TemplateId,
   UpsertElementResult,
+  UpsertRecipeResult,
 } from '../types';
 
 export function listTargetExtensions(): Promise<ExtensionInfo[]> {
@@ -63,6 +66,21 @@ export function deleteModElement(
   id: string,
 ): Promise<void> {
   return invoke<void>('delete_mod_element', { projectDir, kind, id });
+}
+
+export function listModRecipes(projectDir: string): Promise<ModRecipesResult> {
+  return invoke<ModRecipesResult>('list_mod_recipes', { projectDir });
+}
+
+export function upsertModRecipe(
+  projectDir: string,
+  recipeSpec: RecipeSpec,
+): Promise<UpsertRecipeResult> {
+  return invoke<UpsertRecipeResult>('upsert_mod_recipe', { projectDir, recipeSpec });
+}
+
+export function deleteModRecipe(projectDir: string, id: string): Promise<void> {
+  return invoke<void>('delete_mod_recipe', { projectDir, id });
 }
 
 export function detectJdk(requiredMajor: number): Promise<JdkInfo> {

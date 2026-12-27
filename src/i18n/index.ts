@@ -179,6 +179,41 @@ export interface Translations {
   sectionPlannedNote: string;
   saveShort: string;
   modElementsEmptySection: string;
+  // M1-2 Recipe Studio
+  recipeNewTitle: string;
+  recipeEditTitle: string;
+  recipeInspectorTitle: string;
+  recipeNewButton: string;
+  recipeShaped: string;
+  recipeShapeless: string;
+  recipeIdLabel: string;
+  recipeIdPlaceholder: string;
+  recipeOutputCountLabel: string;
+  recipeCategoryLabel: string;
+  recipeGroupLabel: string;
+  recipeGroupPlaceholder: string;
+  recipeOpenJson: string;
+  recipeJsonPreview: string;
+  recipeSavedHint: string;
+  recipeConfirmDelete: string;
+  recipeUnmanagedNotice: string;
+  recipePaletteTitle: string;
+  recipePaletteMod: string;
+  recipePaletteVanilla: string;
+  recipePaletteSearchPlaceholder: string;
+  recipePaletteEmpty: string;
+  recipeCustomIdPlaceholder: string;
+  recipeCustomIdUse: string;
+  recipeCustomIdInvalid: string;
+  recipeActiveBrush: string;
+  recipeGridHint: string;
+  recipeResultLabel: string;
+  recipeClearGrid: string;
+  recipeIdRequired: string;
+  recipeResultRequired: string;
+  recipeIngredientsRequired: string;
+  recipeShapedBadge: string;
+  recipeShapelessBadge: string;
 }
 
 const ja: Translations = {
@@ -358,6 +393,40 @@ const ja: Translations = {
   sectionPlannedNote: '今後のマイルストーンで追加予定',
   saveShort: '保存',
   modElementsEmptySection: '要素なし',
+  recipeNewTitle: '新規レシピ作成',
+  recipeEditTitle: 'レシピ編集',
+  recipeInspectorTitle: 'Recipe Inspector',
+  recipeNewButton: 'レシピを追加',
+  recipeShaped: 'Shaped (定形)',
+  recipeShapeless: 'Shapeless (不定形)',
+  recipeIdLabel: 'レシピ ID',
+  recipeIdPlaceholder: '例: ruby_pickaxe',
+  recipeOutputCountLabel: '完成数 (1–64)',
+  recipeCategoryLabel: 'カテゴリ',
+  recipeGroupLabel: 'グループ（任意）',
+  recipeGroupPlaceholder: '例: ruby_tools',
+  recipeOpenJson: 'JSONで開く',
+  recipeJsonPreview: 'JSON プレビュー',
+  recipeSavedHint: 'data/<modid>/recipes/<id>.json を更新しました。Run Client でそのまま反映されます。',
+  recipeConfirmDelete: 'レシピ「{id}」を削除しますか？JSON ファイルも削除されます。',
+  recipeUnmanagedNotice: '手書き・未対応形式のレシピ JSON のため、GUI 編集は無効です。',
+  recipePaletteTitle: '素材パレット',
+  recipePaletteMod: '自作MOD',
+  recipePaletteVanilla: 'バニラ',
+  recipePaletteSearchPlaceholder: '名前または ID で検索...',
+  recipePaletteEmpty: '一致する素材がありません。',
+  recipeCustomIdPlaceholder: 'カスタム ID（例: minecraft:iron_bars / #minecraft:planks）',
+  recipeCustomIdUse: '選択',
+  recipeCustomIdInvalid: '正しいリソース ID を入力してください（例: namespace:item_id）。',
+  recipeActiveBrush: '選択中',
+  recipeGridHint: 'パレット項目を選択してスロットをクリック、またはドラッグ＆ドロップ。右クリックでクリア。',
+  recipeResultLabel: '完成品',
+  recipeClearGrid: 'グリッドをクリア',
+  recipeIdRequired: 'レシピ ID を入力してください。',
+  recipeResultRequired: '完成品スロットにアイテムを設定してください。',
+  recipeIngredientsRequired: '3×3 グリッドに素材を1つ以上配置してください。',
+  recipeShapedBadge: '定形',
+  recipeShapelessBadge: '不定形',
 };
 
 const en: Translations = {
@@ -537,6 +606,40 @@ const en: Translations = {
   sectionPlannedNote: 'Planned in upcoming milestone',
   saveShort: 'Save',
   modElementsEmptySection: 'Empty',
+  recipeNewTitle: 'New Recipe',
+  recipeEditTitle: 'Edit Recipe',
+  recipeInspectorTitle: 'Recipe Inspector',
+  recipeNewButton: 'New Recipe',
+  recipeShaped: 'Shaped',
+  recipeShapeless: 'Shapeless',
+  recipeIdLabel: 'Recipe ID',
+  recipeIdPlaceholder: 'e.g. ruby_pickaxe',
+  recipeOutputCountLabel: 'Output Count (1–64)',
+  recipeCategoryLabel: 'Category',
+  recipeGroupLabel: 'Group (optional)',
+  recipeGroupPlaceholder: 'e.g. ruby_tools',
+  recipeOpenJson: 'Open JSON',
+  recipeJsonPreview: 'JSON Preview',
+  recipeSavedHint: 'Updated data/<modid>/recipes/<id>.json. Ready for Run Client.',
+  recipeConfirmDelete: 'Delete recipe "{id}"? Its JSON file will also be removed.',
+  recipeUnmanagedNotice: 'Hand-written or unsupported recipe JSON; GUI editing is disabled.',
+  recipePaletteTitle: 'Ingredient Palette',
+  recipePaletteMod: 'Mod Items',
+  recipePaletteVanilla: 'Vanilla',
+  recipePaletteSearchPlaceholder: 'Search by name or ID...',
+  recipePaletteEmpty: 'No matching ingredients.',
+  recipeCustomIdPlaceholder: 'Custom ID (e.g. minecraft:iron_bars / #minecraft:planks)',
+  recipeCustomIdUse: 'Select',
+  recipeCustomIdInvalid: 'Enter a valid resource location (e.g. namespace:item_id).',
+  recipeActiveBrush: 'Brush',
+  recipeGridHint: 'Click a palette item then a slot, or drag & drop. Right-click a slot to clear.',
+  recipeResultLabel: 'Result',
+  recipeClearGrid: 'Clear Grid',
+  recipeIdRequired: 'Recipe ID is required.',
+  recipeResultRequired: 'Set a result item in the output slot.',
+  recipeIngredientsRequired: 'Place at least one ingredient in the 3×3 grid.',
+  recipeShapedBadge: 'SHAPED',
+  recipeShapelessBadge: 'SHAPELESS',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };

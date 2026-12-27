@@ -149,13 +149,13 @@ fn default_block_tab() -> String {
     "BUILDING_BLOCKS".to_string()
 }
 
-struct ProjectContext {
-    root: PathBuf,
-    mod_id: String,
+pub(crate) struct ProjectContext {
+    pub(crate) root: PathBuf,
+    pub(crate) mod_id: String,
     main_file: PathBuf,
 }
 
-fn validate_element_id(id: &str) -> Result<String, String> {
+pub(crate) fn validate_element_id(id: &str) -> Result<String, String> {
     let trimmed = id.trim();
     let bytes = trimmed.as_bytes();
     if bytes.is_empty() || bytes.len() > 64 {
@@ -252,7 +252,7 @@ fn extract_quoted_after(text: &str, needle: &str) -> Option<String> {
     Some(after[..q2].to_string())
 }
 
-fn resolve_project_context(project_dir: &str) -> Result<ProjectContext, String> {
+pub(crate) fn resolve_project_context(project_dir: &str) -> Result<ProjectContext, String> {
     let root = PathBuf::from(project_dir.trim());
     if !root.is_dir() {
         return Err(format!("Project directory does not exist: {}", project_dir));
@@ -399,7 +399,7 @@ fn remove_lang_key(path: &Path, key: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn write_json_pretty(path: &Path, value: &Value) -> Result<(), String> {
+pub(crate) fn write_json_pretty(path: &Path, value: &Value) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
             .map_err(|e| format!("Failed to create directory {:?}: {}", parent, e))?;

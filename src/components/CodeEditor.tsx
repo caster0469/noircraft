@@ -5,6 +5,8 @@ import type {
   ModElementEntry,
   ModElementKind,
   ModElementsResult,
+  ModRecipeEntry,
+  ModRecipesResult,
   ProjectMeta,
 } from '../types';
 import { GuiDashboard } from './GuiDashboard';
@@ -29,10 +31,15 @@ interface CodeEditorProps {
   elementsLoading: boolean;
   elementsError: string | null;
   editing: { kind: ModElementKind; entry: ModElementEntry | null } | null;
+  editingRecipe: { entry: ModRecipeEntry | null } | null;
+  recipes: ModRecipesResult | null;
+  recipesError: string | null;
   onSetEditing: (
     next: { kind: ModElementKind; entry: ModElementEntry | null } | null,
   ) => void;
+  onSetEditingRecipe: (next: { entry: ModRecipeEntry | null } | null) => void;
   onReloadElements: () => Promise<ModElementsResult | null>;
+  onReloadRecipes: () => Promise<ModRecipesResult | null>;
 }
 
 export function CodeEditor({
@@ -54,8 +61,13 @@ export function CodeEditor({
   elementsLoading,
   elementsError,
   editing,
+  editingRecipe,
+  recipes,
+  recipesError,
   onSetEditing,
+  onSetEditingRecipe,
   onReloadElements,
+  onReloadRecipes,
 }: CodeEditorProps) {
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
@@ -121,8 +133,13 @@ export function CodeEditor({
           loading={elementsLoading}
           externalError={elementsError}
           editing={editing}
+          editingRecipe={editingRecipe}
+          recipes={recipes}
+          recipesError={recipesError}
           onSetEditing={onSetEditing}
+          onSetEditingRecipe={onSetEditingRecipe}
           onReloadElements={onReloadElements}
+          onReloadRecipes={onReloadRecipes}
           onOpenCodeFile={onOpenCodeFile}
           onElementsChanged={onElementsChanged}
           onLog={onLog}
