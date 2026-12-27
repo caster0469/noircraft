@@ -219,6 +219,41 @@ export interface Translations {
   recipeIngredientsRequired: string;
   recipeShapedBadge: string;
   recipeShapelessBadge: string;
+  // M2-1 Visual UI Builder
+  screenNewTitle: string;
+  screenNewButton: string;
+  screenInspectorTitle: string;
+  screenSettingsTitle: string;
+  screenWidgetSectionTitle: string;
+  screenWidgetsListTitle: string;
+  screenNoWidgetSelected: string;
+  screenIdLabel: string;
+  screenIdPlaceholder: string;
+  screenIdRequired: string;
+  screenTitleLabel: string;
+  screenTitlePlaceholder: string;
+  screenWidthLabel: string;
+  screenHeightLabel: string;
+  screenWidgetIdLabel: string;
+  screenWidgetTypeLabel: string;
+  screenSlotIndexLabel: string;
+  screenLabelTextLabel: string;
+  screenEventHookLabel: string;
+  screenEventHookPlaceholder: string;
+  screenDeleteWidget: string;
+  screenSavedHint: string;
+  screenConfirmDelete: string;
+  screenUnmanagedNotice: string;
+  screenCanvasHint: string;
+  screenSnapGrid: string;
+  screenTextureReady: string;
+  screenAddSlot: string;
+  screenAddButton: string;
+  screenAddLabel: string;
+  screenAddProgress: string;
+  screenAddPlayerInv: string;
+  screenDeleteScreen: string;
+  screenSaveScreen: string;
 }
 
 const ja: Translations = {
@@ -437,6 +472,40 @@ const ja: Translations = {
   recipeIngredientsRequired: '3×3 グリッドに素材を1つ以上配置してください。',
   recipeShapedBadge: '定形',
   recipeShapelessBadge: '不定形',
+  screenNewTitle: '新規 UI 画面',
+  screenNewButton: 'UI 画面を追加',
+  screenInspectorTitle: 'Widget Inspector',
+  screenSettingsTitle: '画面設定',
+  screenWidgetSectionTitle: '選択ウィジェット',
+  screenWidgetsListTitle: '配置済みウィジェット',
+  screenNoWidgetSelected: 'キャンバス上のウィジェットをクリックして編集します。',
+  screenIdLabel: 'Screen ID',
+  screenIdPlaceholder: '例: crusher_gui',
+  screenIdRequired: 'Screen ID を入力してください。',
+  screenTitleLabel: 'タイトル',
+  screenTitlePlaceholder: '例: Crusher',
+  screenWidthLabel: '幅 (W)',
+  screenHeightLabel: '高さ (H)',
+  screenWidgetIdLabel: 'Widget ID',
+  screenWidgetTypeLabel: '種別',
+  screenSlotIndexLabel: 'Slot Index',
+  screenLabelTextLabel: 'テキスト',
+  screenEventHookLabel: 'Event Hook',
+  screenEventHookPlaceholder: '例: onCraftPressed',
+  screenDeleteWidget: 'ウィジェットを削除',
+  screenSavedHint: 'レイアウト JSON と 256×256 GUI 背景 PNG を生成・保存しました。',
+  screenConfirmDelete: 'UI 画面「{id}」を削除しますか？レイアウト JSON と背景 PNG も削除されます。',
+  screenUnmanagedNotice: '手書き・未対応形式のレイアウト JSON のため、GUI 編集は無効です。',
+  screenCanvasHint: 'ドラッグ: 1pxスナップ移動 · 矢印キー: 1px微調整 · Delete: 削除',
+  screenSnapGrid: 'Snap Grid',
+  screenTextureReady: '256×256 PNG',
+  screenAddSlot: '+ Slot',
+  screenAddButton: '+ Button',
+  screenAddLabel: '+ Label',
+  screenAddProgress: '+ Progress',
+  screenAddPlayerInv: '+ Player Inv (9x3+9)',
+  screenDeleteScreen: '削除',
+  screenSaveScreen: '保存',
 };
 
 const en: Translations = {
@@ -655,6 +724,40 @@ const en: Translations = {
   recipeIngredientsRequired: 'Place at least one ingredient in the 3×3 grid.',
   recipeShapedBadge: 'SHAPED',
   recipeShapelessBadge: 'SHAPELESS',
+  screenNewTitle: 'New UI Screen',
+  screenNewButton: 'New UI Screen',
+  screenInspectorTitle: 'Widget Inspector',
+  screenSettingsTitle: 'Screen Settings',
+  screenWidgetSectionTitle: 'Selected Widget',
+  screenWidgetsListTitle: 'Widgets',
+  screenNoWidgetSelected: 'Select a widget on the canvas to inspect its properties.',
+  screenIdLabel: 'Screen ID',
+  screenIdPlaceholder: 'e.g. crusher_gui',
+  screenIdRequired: 'Screen ID is required.',
+  screenTitleLabel: 'Title',
+  screenTitlePlaceholder: 'e.g. Crusher',
+  screenWidthLabel: 'Width (W)',
+  screenHeightLabel: 'Height (H)',
+  screenWidgetIdLabel: 'Widget ID',
+  screenWidgetTypeLabel: 'Type',
+  screenSlotIndexLabel: 'Slot Index',
+  screenLabelTextLabel: 'Label Text',
+  screenEventHookLabel: 'Event Hook',
+  screenEventHookPlaceholder: 'e.g. onCraftPressed',
+  screenDeleteWidget: 'Delete Widget',
+  screenSavedHint: 'Saved layout JSON and generated 256×256 GUI background PNG.',
+  screenConfirmDelete: 'Delete UI screen "{id}"? Its layout JSON and background PNG will also be removed.',
+  screenUnmanagedNotice: 'Hand-written or unsupported layout JSON; GUI editing is disabled.',
+  screenCanvasHint: 'Drag: 1px snap move · Arrows: 1px nudge · Delete: remove',
+  screenSnapGrid: 'Snap Grid',
+  screenTextureReady: '256×256 PNG',
+  screenAddSlot: '+ Slot',
+  screenAddButton: '+ Button',
+  screenAddLabel: '+ Label',
+  screenAddProgress: '+ Progress',
+  screenAddPlayerInv: '+ Player Inv (9x3+9)',
+  screenDeleteScreen: 'Delete',
+  screenSaveScreen: 'Save',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };

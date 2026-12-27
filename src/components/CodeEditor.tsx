@@ -7,6 +7,8 @@ import type {
   ModElementsResult,
   ModRecipeEntry,
   ModRecipesResult,
+  ModScreenEntry,
+  ModScreensResult,
   ProjectMeta,
   ThemeMode,
 } from '../types';
@@ -34,15 +36,20 @@ interface CodeEditorProps {
   elementsError: string | null;
   editing: { kind: ModElementKind; entry: ModElementEntry | null } | null;
   editingRecipe: { entry: ModRecipeEntry | null } | null;
+  editingScreen: { entry: ModScreenEntry | null } | null;
   recipes: ModRecipesResult | null;
   recipesError: string | null;
+  screens: ModScreensResult | null;
+  screensError: string | null;
   modelRevision?: number;
   onSetEditing: (
     next: { kind: ModElementKind; entry: ModElementEntry | null } | null,
   ) => void;
   onSetEditingRecipe: (next: { entry: ModRecipeEntry | null } | null) => void;
+  onSetEditingScreen: (next: { entry: ModScreenEntry | null } | null) => void;
   onReloadElements: () => Promise<ModElementsResult | null>;
   onReloadRecipes: () => Promise<ModRecipesResult | null>;
+  onReloadScreens: () => Promise<ModScreensResult | null>;
 }
 
 export function CodeEditor({
@@ -66,13 +73,18 @@ export function CodeEditor({
   elementsError,
   editing,
   editingRecipe,
+  editingScreen,
   recipes,
   recipesError,
+  screens,
+  screensError,
   modelRevision = 0,
   onSetEditing,
   onSetEditingRecipe,
+  onSetEditingScreen,
   onReloadElements,
   onReloadRecipes,
+  onReloadScreens,
 }: CodeEditorProps) {
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
@@ -140,16 +152,21 @@ export function CodeEditor({
           externalError={elementsError}
           editing={editing}
           editingRecipe={editingRecipe}
+          editingScreen={editingScreen}
           recipes={recipes}
           recipesError={recipesError}
+          screens={screens}
+          screensError={screensError}
           modelJsonOverride={
             filePath && editing?.entry?.modelPath === filePath ? content : null
           }
           modelRevision={modelRevision}
           onSetEditing={onSetEditing}
           onSetEditingRecipe={onSetEditingRecipe}
+          onSetEditingScreen={onSetEditingScreen}
           onReloadElements={onReloadElements}
           onReloadRecipes={onReloadRecipes}
+          onReloadScreens={onReloadScreens}
           onOpenCodeFile={onOpenCodeFile}
           onElementsChanged={onElementsChanged}
           onLog={onLog}

@@ -2975,6 +2975,335 @@ svg {
   white-space: pre;
 }
 
+/* ============================================================
+   M2-1 Visual MOD UI Builder Canvas & Widget Inspector
+   ============================================================ */
+
+.screen-toolbar-controls {
+  gap: 6px;
+}
+
+.btn.is-toggled {
+  background: var(--selected);
+  border-color: var(--focus);
+  color: var(--text);
+}
+
+.screen-widget-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--sidebar);
+}
+
+.screen-add-btn {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 2px 7px;
+  height: 22px;
+}
+
+.screen-stage {
+  outline: none;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen-stage:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.screen-canvas-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 28px;
+}
+
+/* Authentic pixelated Minecraft GUI canvas surface */
+.mc-gui-stage-box {
+  position: relative;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+  user-select: none;
+  touch-action: none;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.mc-gui-panel-canvas {
+  display: block;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.mc-gui-grid-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.08) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.35) 1px, transparent 1px);
+}
+
+.mc-widget {
+  position: absolute;
+  box-sizing: border-box;
+  cursor: grab;
+  image-rendering: pixelated;
+}
+
+.mc-widget.is-dragging {
+  cursor: grabbing;
+  z-index: 20;
+}
+
+.mc-widget.is-selected {
+  z-index: 15;
+}
+
+/* Classic recessed 18x18 Minecraft inventory slot */
+.mc-slot {
+  position: relative;
+  box-sizing: border-box;
+  background: #8b8b8b;
+  border-style: solid;
+  border-top-color: #373737;
+  border-left-color: #373737;
+  border-right-color: #ffffff;
+  border-bottom-color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.mc-slot-idx {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.72);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* 9x3 main inventory + 4px gap + 1x9 hotbar */
+.mc-player-inv {
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.mc-player-inv-grid {
+  display: grid;
+  grid-template-columns: repeat(9, max-content);
+}
+
+.mc-player-inv-hotbar {
+  display: grid;
+  grid-template-columns: repeat(9, max-content);
+}
+
+/* Classic beveled Minecraft Button */
+.mc-button {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  background: #757575;
+  border-style: solid;
+  border-color: #000000;
+  box-shadow:
+    inset 2px 2px 0 #b8b8b8,
+    inset -2px -2px 0 #484848;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  pointer-events: none;
+}
+
+.mc-button-text {
+  color: #e0e0e0;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Classic Minecraft container title label */
+.mc-label {
+  width: 100%;
+  height: 100%;
+  color: #404040;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.mc-progress-svg {
+  display: block;
+  pointer-events: none;
+}
+
+/* Crisp white selection outline + corner handles */
+.mc-selection-box {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+}
+
+.mc-handle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  background: #ffffff;
+  border: 1px solid #000000;
+  box-sizing: border-box;
+}
+
+.mc-handle.tl {
+  top: -3px;
+  left: -3px;
+}
+
+.mc-handle.tr {
+  top: -3px;
+  right: -3px;
+}
+
+.mc-handle.bl {
+  bottom: -3px;
+  left: -3px;
+}
+
+.mc-handle.br {
+  bottom: -3px;
+  right: -3px;
+}
+
+/* Live coordinate badge while dragging */
+.mc-coord-badge {
+  position: absolute;
+  z-index: 30;
+  padding: 1px 5px;
+  background: #121212;
+  color: #f5f5f5;
+  border: 1px solid #6e6e6e;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.screen-status-strip {
+  font-size: 11px;
+}
+
+/* Screen Inspector */
+.screen-inspector-subheading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.screen-readonly-chip {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--background);
+  color: var(--secondary);
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screen-widget-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.screen-widget-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.screen-widget-row:hover {
+  background: var(--hover);
+}
+
+.screen-widget-row.active {
+  background: var(--selected);
+  border-color: var(--border-strong);
+}
+
+.screen-widget-row-type {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 15px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.screen-widget-row-id {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screen-widget-row-pos {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+}
+
 @media (max-width: 900px) {
   .gui-workspace {
     flex-direction: column;

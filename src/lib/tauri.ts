@@ -14,11 +14,14 @@ import type {
   ModElementKind,
   ModElementsResult,
   ModRecipesResult,
+  ModScreensResult,
   ProjectCreatedResult,
   RecipeSpec,
+  ScreenSpec,
   TemplateId,
   UpsertElementResult,
   UpsertRecipeResult,
+  UpsertScreenResult,
 } from '../types';
 
 export function listTargetExtensions(): Promise<ExtensionInfo[]> {
@@ -81,6 +84,24 @@ export function upsertModRecipe(
 
 export function deleteModRecipe(projectDir: string, id: string): Promise<void> {
   return invoke<void>('delete_mod_recipe', { projectDir, id });
+}
+
+export function listModScreens(projectDir: string): Promise<ModScreensResult> {
+  return invoke<ModScreensResult>('list_mod_screens', { projectDir });
+}
+
+export function upsertModScreen(
+  projectDir: string,
+  screenSpec: ScreenSpec,
+): Promise<UpsertScreenResult> {
+  return invoke<UpsertScreenResult>('upsert_mod_screen', {
+    projectDir,
+    screenSpec,
+  });
+}
+
+export function deleteModScreen(projectDir: string, id: string): Promise<void> {
+  return invoke<void>('delete_mod_screen', { projectDir, id });
 }
 
 export function detectJdk(requiredMajor: number): Promise<JdkInfo> {
