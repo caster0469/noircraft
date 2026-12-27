@@ -5,6 +5,7 @@ import { resolveItemVisual } from '../lib/vanillaItems';
 import type {
   ModElementEntry,
   ModElementKind,
+  ModProjectileEntry,
   ModRecipeEntry,
   ModScreenEntry,
   PaletteItem,
@@ -15,12 +16,13 @@ import {
   ElementsIcon,
   ItemGemIcon,
   PlusIcon,
+  ProjectileIcon,
   RecipeIcon,
   RefreshIcon,
   ScreenIcon,
 } from './Icons';
 
-type SectionKey = 'items' | 'blocks' | 'recipes' | 'screens';
+type SectionKey = 'items' | 'blocks' | 'recipes' | 'screens' | 'projectiles';
 
 interface ModElementsSidebarProps {
   t: Translations;
@@ -31,15 +33,19 @@ interface ModElementsSidebarProps {
   blocks: ModElementEntry[];
   recipes: ModRecipeEntry[];
   screens: ModScreenEntry[];
+  projectiles: ModProjectileEntry[];
   selectedKey: string | null;
   selectedRecipeId: string | null;
   selectedScreenId: string | null;
+  selectedProjectileId: string | null;
   onCreateElement: (kind: ModElementKind) => void;
   onSelectElement: (entry: ModElementEntry) => void;
   onCreateRecipe: () => void;
   onSelectRecipe: (entry: ModRecipeEntry) => void;
   onCreateScreen: () => void;
   onSelectScreen: (entry: ModScreenEntry) => void;
+  onCreateProjectile: () => void;
+  onSelectProjectile: (entry: ModProjectileEntry) => void;
   onRefresh: () => void;
 }
 
@@ -52,15 +58,19 @@ export function ModElementsSidebar({
   blocks,
   recipes,
   screens,
+  projectiles,
   selectedKey,
   selectedRecipeId,
   selectedScreenId,
+  selectedProjectileId,
   onCreateElement,
   onSelectElement,
   onCreateRecipe,
   onSelectRecipe,
   onCreateScreen,
   onSelectScreen,
+  onCreateProjectile,
+  onSelectProjectile,
   onRefresh,
 }: ModElementsSidebarProps) {
   const [expanded, setExpanded] = useState<Record<SectionKey, boolean>>({
@@ -68,6 +78,7 @@ export function ModElementsSidebar({
     blocks: true,
     recipes: true,
     screens: true,
+    projectiles: true,
   });
 
   const modPaletteMap = useMemo(() => {
@@ -103,6 +114,11 @@ export function ModElementsSidebar({
   const handleCreateScreenClick = () => {
     setExpanded((prev) => ({ ...prev, screens: true }));
     onCreateScreen();
+  };
+
+  const handleCreateProjectileClick = () => {
+    setExpanded((prev) => ({ ...prev, projectiles: true }));
+    onCreateProjectile();
   };
 
   const renderElementRow = (entry: ModElementEntry) => {
@@ -400,6 +416,91 @@ export function ModElementsSidebar({
                         )}
                         <span className="element-row-id">
                           {screen.width}×{screen.height}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Projectiles & Weapons (M2.5-2) */}
+          <div className="element-section">
+            <div className="element-section-head">
+              <button
+                type="button"
+                className="element-section-toggle"
+                aria-expanded={expanded.projectiles}
+                onClick={() => toggleSection('projectiles')}
+              >
+                <span className="tree-caret">
+                  {expanded.projectiles ? (
+                    <ChevronDownIcon size={12} />
+                  ) : (
+                    <ChevronRightIcon size={12} />
+                  )}
+                </span>
+                <ProjectileIcon size={13} />
+                <span className="element-section-label">
+                  {t.guiProjectilesTitle}
+                </span>
+                <span className="element-section-count">
+                  {projectiles.length}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="icon-button element-add-btn"
+                title={t.projectileNewButton}
+                aria-label={t.projectileNewButton}
+                onClick={handleCreateProjectileClick}
+              >
+                <PlusIcon size={13} />
+              </button>
+            </div>
+            {expanded.projectiles && (
+              <div className="element-section-body">
+                {projectiles.length === 0 ? (
+                  <div className="element-section-empty">
+                    {t.modElementsEmptySection}
+                  </div>
+                ) : (
+                  projectiles.map((proj) => {
+                    const isActive = selectedProjectileId === proj.id;
+                    const displayLabel = proj.nameJa || proj.nameEn || proj.id;
+                    return (
+                      <button
+                        key={proj.id}
+                        type="button"
+                        className={`element-row ${isActive ? 'active' : ''}`}
+                        onClick={() => onSelectProjectile(proj)}
+                        title={`${displayLabel} (${proj.mode} · dmg ${proj.damage})`}
+                        aria-current={isActive ? 'true' : undefined}
+                      >
+                        <span className="element-thumb-wrap">
+                          {proj.textureDataUrl ? (
+                            <img
+                              src={proj.textureDataUrl}
+                              alt=""
+                              className="element-thumb"
+                            />
+                          ) : (
+                            <span
+                              className="element-thumb-fallback"
+                              aria-hidden="true"
+                            >
+                              P
+                            </span>
+                          )}
+                        </span>
+                        <span className="element-row-label">{displayLabel}</span>
+                        <span className="element-row-tag">
+                          {!proj.managed
+                            ? t.workshopCustomBadge
+                            : proj.mode === 'throwable'
+                              ? 'THROW'
+                              : 'GUN'}
                         </span>
                       </button>
                     );

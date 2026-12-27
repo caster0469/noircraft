@@ -3,6 +3,8 @@ mod fs_ops;
 mod gradle;
 mod jdk;
 mod mod_elements;
+mod projectile_codegen;
+mod projectiles;
 mod recipes;
 mod screen_codegen;
 mod screens;
@@ -33,6 +35,9 @@ pub fn run() {
             screens::list_mod_screens,
             screens::upsert_mod_screen,
             screens::delete_mod_screen,
+            projectiles::list_mod_projectiles,
+            projectiles::upsert_mod_projectile,
+            projectiles::delete_mod_projectile,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NoirCraft");

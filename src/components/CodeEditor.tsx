@@ -5,6 +5,8 @@ import type {
   ModElementEntry,
   ModElementKind,
   ModElementsResult,
+  ModProjectileEntry,
+  ModProjectilesResult,
   ModRecipeEntry,
   ModRecipesResult,
   ModScreenEntry,
@@ -37,19 +39,24 @@ interface CodeEditorProps {
   editing: { kind: ModElementKind; entry: ModElementEntry | null } | null;
   editingRecipe: { entry: ModRecipeEntry | null } | null;
   editingScreen: { entry: ModScreenEntry | null } | null;
+  editingProjectile: { entry: ModProjectileEntry | null } | null;
   recipes: ModRecipesResult | null;
   recipesError: string | null;
   screens: ModScreensResult | null;
   screensError: string | null;
+  projectiles: ModProjectilesResult | null;
+  projectilesError: string | null;
   modelRevision?: number;
   onSetEditing: (
     next: { kind: ModElementKind; entry: ModElementEntry | null } | null,
   ) => void;
   onSetEditingRecipe: (next: { entry: ModRecipeEntry | null } | null) => void;
   onSetEditingScreen: (next: { entry: ModScreenEntry | null } | null) => void;
+  onSetEditingProjectile: (next: { entry: ModProjectileEntry | null } | null) => void;
   onReloadElements: () => Promise<ModElementsResult | null>;
   onReloadRecipes: () => Promise<ModRecipesResult | null>;
   onReloadScreens: () => Promise<ModScreensResult | null>;
+  onReloadProjectiles: () => Promise<ModProjectilesResult | null>;
 }
 
 export function CodeEditor({
@@ -74,17 +81,22 @@ export function CodeEditor({
   editing,
   editingRecipe,
   editingScreen,
+  editingProjectile,
   recipes,
   recipesError,
   screens,
   screensError,
+  projectiles,
+  projectilesError,
   modelRevision = 0,
   onSetEditing,
   onSetEditingRecipe,
   onSetEditingScreen,
+  onSetEditingProjectile,
   onReloadElements,
   onReloadRecipes,
   onReloadScreens,
+  onReloadProjectiles,
 }: CodeEditorProps) {
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
@@ -153,10 +165,13 @@ export function CodeEditor({
           editing={editing}
           editingRecipe={editingRecipe}
           editingScreen={editingScreen}
+          editingProjectile={editingProjectile}
           recipes={recipes}
           recipesError={recipesError}
           screens={screens}
           screensError={screensError}
+          projectiles={projectiles}
+          projectilesError={projectilesError}
           modelJsonOverride={
             filePath && editing?.entry?.modelPath === filePath ? content : null
           }
@@ -164,9 +179,11 @@ export function CodeEditor({
           onSetEditing={onSetEditing}
           onSetEditingRecipe={onSetEditingRecipe}
           onSetEditingScreen={onSetEditingScreen}
+          onSetEditingProjectile={onSetEditingProjectile}
           onReloadElements={onReloadElements}
           onReloadRecipes={onReloadRecipes}
           onReloadScreens={onReloadScreens}
+          onReloadProjectiles={onReloadProjectiles}
           onOpenCodeFile={onOpenCodeFile}
           onElementsChanged={onElementsChanged}
           onLog={onLog}

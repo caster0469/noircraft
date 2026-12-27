@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Locale, Translations } from '../i18n';
 import {
+  createEmptyProjectileDraft,
+  projectileEntryToDraft,
+} from '../lib/projectiles';
+import {
   createEmptyRecipeDraft,
   recipeEntryToDraft,
 } from '../lib/recipes';
@@ -10,10 +14,12 @@ import {
 } from '../lib/screens';
 import {
   deleteModElement,
+  deleteModProjectile,
   deleteModRecipe,
   deleteModScreen,
   upsertModBlock,
   upsertModItem,
+  upsertModProjectile,
   upsertModRecipe,
   upsertModScreen,
 } from '../lib/tauri';
@@ -23,11 +29,14 @@ import type {
   ModElementEntry,
   ModElementKind,
   ModElementsResult,
+  ModProjectileEntry,
+  ModProjectilesResult,
   ModRecipeEntry,
   ModRecipesResult,
   ModScreenEntry,
   ModScreensResult,
   PaletteItem,
+  ProjectileDraft,
   ProjectMeta,
   RecipeDraft,
   ScreenDraft,
@@ -36,6 +45,8 @@ import type {
   ThemeMode,
 } from '../types';
 import { ElementViewport } from './ElementViewport';
+import { ProjectileInspector } from './ProjectileInspector';
+import { ProjectileViewport } from './ProjectileViewport';
 import { PropertiesInspector } from './PropertiesInspector';
 import { RecipeInspector } from './RecipeInspector';
 import { RecipeViewport } from './RecipeViewport';
@@ -59,10 +70,13 @@ interface GuiDashboardProps {
   editing: { kind: ModElementKind; entry: ModElementEntry | null } | null;
   editingRecipe: { entry: ModRecipeEntry | null } | null;
   editingScreen: { entry: ModScreenEntry | null } | null;
+  editingProjectile: { entry: ModProjectileEntry | null } | null;
   recipes: ModRecipesResult | null;
   recipesError: string | null;
   screens: ModScreensResult | null;
   screensError: string | null;
+  projectiles: ModProjectilesResult | null;
+  projectilesError: string | null;
   modelJsonOverride?: string | null;
   modelRevision?: number;
   onSetEditing: (
@@ -70,9 +84,11 @@ interface GuiDashboardProps {
   ) => void;
   onSetEditingRecipe: (next: { entry: ModRecipeEntry | null } | null) => void;
   onSetEditingScreen: (next: { entry: ModScreenEntry | null } | null) => void;
+  onSetEditingProjectile: (next: { entry: ModProjectileEntry | null } | null) => void;
   onReloadElements: () => Promise<ModElementsResult | null>;
   onReloadRecipes: () => Promise<ModRecipesResult | null>;
   onReloadScreens: () => Promise<ModScreensResult | null>;
+  onReloadProjectiles: () => Promise<ModProjectilesResult | null>;
   onOpenCodeFile: (filePath: string) => void;
   onElementsChanged: () => void;
   onLog: (stream: 'stdout' | 'stderr' | 'system', line: string) => void;
@@ -90,18 +106,23 @@ export function GuiDashboard({
   editing,
   editingRecipe,
   editingScreen,
+  editingProjectile,
   recipes,
   recipesError,
   screens,
   screensError,
+  projectiles,
+  projectilesError,
   modelJsonOverride = null,
   modelRevision = 0,
   onSetEditing,
   onSetEditingRecipe,
   onSetEditingScreen,
+  onSetEditingProjectile,
   onReloadElements,
   onReloadRecipes,
   onReloadScreens,
+  onReloadProjectiles,
   onOpenCodeFile,
   onElementsChanged,
   onLog,
@@ -111,6 +132,7 @@ export function GuiDashboard({
   const [draftTextureUrl, setDraftTextureUrl] = useState<string | null>(null);
   const [recipeSaving, setRecipeSaving] = useState(false);
   const [screenSaving, setScreenSaving] = useState(false);
+  const [projectileSaving, setProjectileSaving] = useState(false);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [screenViewMode, setScreenViewMode] = useState<ScreenViewMode>('gui');
   const [screenJavaTab, setScreenJavaTab] = useState<ScreenJavaTab>('screen');
@@ -120,7 +142,12 @@ export function GuiDashboard({
   const javaFlushRef = useRef<(() => Promise<void>) | null>(null);
 
   const modId =
-    elements?.modId ?? recipes?.modId ?? screens?.modId ?? projectMeta?.modId ?? '';
+    elements?.modId ??
+    recipes?.modId ??
+    screens?.modId ??
+    projectiles?.modId ??
+    projectMeta?.modId ??
+    '';
 
   const { modItems, modPaletteMap } = useMemo(() => {
     const list: PaletteItem[] = [];
@@ -147,19 +174,30 @@ export function GuiDashboard({
   const [screenDraft, setScreenDraft] = useState<ScreenDraft>(() =>
     createEmptyScreenDraft(),
   );
+  const [projectileDraft, setProjectileDraft] = useState<ProjectileDraft>(() =>
+    createEmptyProjectileDraft(),
+  );
 
-  const selectionKey = editingScreen
-    ? `screen:${editingScreen.entry?.id ?? '__new__'}`
-    : editingRecipe
-      ? `recipe:${editingRecipe.entry?.id ?? '__new__'}`
-      : editing
-        ? `${editing.kind}:${editing.entry?.id ?? '__new__'}`
-        : '__none__';
+  const selectionKey = editingProjectile
+    ? `projectile:${editingProjectile.entry?.id ?? '__new__'}`
+    : editingScreen
+      ? `screen:${editingScreen.entry?.id ?? '__new__'}`
+      : editingRecipe
+        ? `recipe:${editingRecipe.entry?.id ?? '__new__'}`
+        : editing
+          ? `${editing.kind}:${editing.entry?.id ?? '__new__'}`
+          : '__none__';
 
   useEffect(() => {
     setDraftTextureUrl(null);
     setError(null);
-    if (editingScreen) {
+    if (editingProjectile) {
+      if (editingProjectile.entry) {
+        setProjectileDraft(projectileEntryToDraft(editingProjectile.entry));
+      } else {
+        setProjectileDraft(createEmptyProjectileDraft());
+      }
+    } else if (editingScreen) {
       setSelectedWidgetId(null);
       if (editingScreen.entry) {
         setScreenDraft(screenEntryToDraft(editingScreen.entry));
@@ -177,11 +215,13 @@ export function GuiDashboard({
 
   const shownError =
     error ??
-    (editingScreen
-      ? screensError
-      : editingRecipe
-        ? recipesError
-        : externalError);
+    (editingProjectile
+      ? projectilesError
+      : editingScreen
+        ? screensError
+        : editingRecipe
+          ? recipesError
+          : externalError);
 
   const findEntry = (
     result: ModElementsResult | null,
@@ -433,6 +473,140 @@ export function GuiDashboard({
       onSetEditing(fallback ? { kind: fallback.kind, entry: fallback } : null);
     }
   };
+
+  const handleSaveProjectile = async () => {
+    const trimmedId = projectileDraft.id.trim();
+    if (!trimmedId) {
+      setError(t.projectileIdRequired);
+      return;
+    }
+
+    setError(null);
+    setProjectileSaving(true);
+    try {
+      const res = await upsertModProjectile(projectDir, {
+        id: trimmedId,
+        nameJa: projectileDraft.nameJa.trim() || projectileDraft.nameEn.trim() || trimmedId,
+        nameEn: projectileDraft.nameEn.trim() || projectileDraft.nameJa.trim() || trimmedId,
+        mode: projectileDraft.mode,
+        holdPose: projectileDraft.holdPose,
+        modelSource: projectileDraft.modelSource,
+        muzzleOffset: projectileDraft.muzzleOffset,
+        damage: projectileDraft.damage,
+        maxRange: projectileDraft.maxRange,
+        velocity: projectileDraft.velocity,
+        spreadDegrees: projectileDraft.spreadDegrees,
+        gravity: projectileDraft.gravity,
+        cooldownTicks: projectileDraft.cooldownTicks,
+        pelletCount: projectileDraft.pelletCount,
+        consumeOnUse: projectileDraft.consumeOnUse,
+        ammoItemId: projectileDraft.ammoItemId.trim() || null,
+        explosionPower: projectileDraft.explosionPower,
+        textureSourcePath: projectileDraft.textureSourcePath,
+        textureBase64: projectileDraft.textureBase64,
+      });
+      setNotice(t.projectileSavedHint);
+      onLog(
+        'system',
+        `[M2.5-2] Saved projectile weapon '${modId}:${res.id}' (${res.writtenFiles.length} files updated)`,
+      );
+      onElementsChanged();
+      const updated = await onReloadProjectiles();
+      const savedEntry = updated?.projectiles.find((p) => p.id === res.id) ?? null;
+      if (savedEntry) {
+        onSetEditingProjectile({ entry: savedEntry });
+        setProjectileDraft(projectileEntryToDraft(savedEntry));
+      }
+      setDraftTextureUrl(null);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setProjectileSaving(false);
+    }
+  };
+
+  const handleDeleteProjectile = async () => {
+    const target = editingProjectile?.entry;
+    if (!target) return;
+    const msg = t.projectileConfirmDelete.replace(
+      '{id}',
+      modId ? `${modId}:${target.id}` : target.id,
+    );
+    if (!window.confirm(msg)) return;
+
+    setError(null);
+    try {
+      await deleteModProjectile(projectDir, target.id);
+      setNotice(null);
+      setDraftTextureUrl(null);
+      onLog('system', `[M2.5-2] Deleted projectile weapon '${modId}:${target.id}'`);
+      onElementsChanged();
+      const updated = await onReloadProjectiles();
+      const nextProj = updated?.projectiles[0] ?? null;
+      if (nextProj) {
+        onSetEditingProjectile({ entry: nextProj });
+      } else {
+        onSetEditingProjectile(null);
+        const fallback = elements?.items[0] ?? elements?.blocks[0] ?? null;
+        onSetEditing(fallback ? { kind: fallback.kind, entry: fallback } : null);
+      }
+    } catch (err) {
+      setError(String(err));
+    }
+  };
+
+  const handleCancelProjectileCreate = () => {
+    setError(null);
+    setNotice(null);
+    setDraftTextureUrl(null);
+    const nextProj = projectiles?.projectiles[0] ?? null;
+    if (nextProj) {
+      onSetEditingProjectile({ entry: nextProj });
+    } else {
+      onSetEditingProjectile(null);
+      const fallback = elements?.items[0] ?? elements?.blocks[0] ?? null;
+      onSetEditing(fallback ? { kind: fallback.kind, entry: fallback } : null);
+    }
+  };
+
+  if (editingProjectile) {
+    return (
+      <div className="gui-workspace">
+        <ProjectileViewport
+          t={t}
+          theme={theme}
+          modId={modId}
+          elements={elements}
+          entry={editingProjectile.entry}
+          draft={projectileDraft}
+          draftTextureUrl={draftTextureUrl}
+          modelRevision={modelRevision}
+          onOpenCodeFile={onOpenCodeFile}
+        />
+
+        <ProjectileInspector
+          t={t}
+          locale={locale}
+          modId={modId}
+          entry={editingProjectile.entry}
+          draft={projectileDraft}
+          draftTextureUrl={draftTextureUrl}
+          modItems={modItems}
+          modPaletteMap={modPaletteMap}
+          saving={projectileSaving}
+          notice={notice}
+          error={shownError}
+          onChangeDraft={setProjectileDraft}
+          onTexturePreviewChange={setDraftTextureUrl}
+          onDismissNotice={() => setNotice(null)}
+          onCancelCreate={handleCancelProjectileCreate}
+          onSave={handleSaveProjectile}
+          onDelete={handleDeleteProjectile}
+          onOpenCodeFile={onOpenCodeFile}
+        />
+      </div>
+    );
+  }
 
   if (editingScreen) {
     return (

@@ -312,3 +312,114 @@ export interface ScreenDraft {
   height: number;
   widgets: ScreenWidget[];
 }
+
+export type ProjectileMode = 'throwable' | 'ranged';
+export type WeaponHoldPose = 'one_hand' | 'two_hand';
+export type WeaponModelSource = '2d' | 'blockbench' | 'blender_obj';
+
+export interface ProjectileSpec {
+  id: string;
+  nameJa: string;
+  nameEn: string;
+  mode: ProjectileMode;
+  holdPose: WeaponHoldPose;
+  modelSource: WeaponModelSource;
+  muzzleOffset: [number, number, number];
+  damage: number;
+  maxRange: number;
+  velocity: number;
+  spreadDegrees: number;
+  gravity: boolean;
+  cooldownTicks: number;
+  pelletCount: number;
+  consumeOnUse: boolean;
+  ammoItemId?: string | null;
+  explosionPower: number;
+  textureSourcePath?: string | null;
+  textureBase64?: string | null;
+}
+
+export interface ModProjectileEntry {
+  id: string;
+  nameJa: string;
+  nameEn: string;
+  mode: ProjectileMode;
+  holdPose: WeaponHoldPose;
+  modelSource: WeaponModelSource;
+  muzzleOffset: [number, number, number];
+  damage: number;
+  maxRange: number;
+  velocity: number;
+  spreadDegrees: number;
+  gravity: boolean;
+  cooldownTicks: number;
+  pelletCount: number;
+  consumeOnUse: boolean;
+  ammoItemId: string | null;
+  explosionPower: number;
+  filePath: string;
+  modelPath: string;
+  texturePath: string;
+  textureDataUrl: string | null;
+  className: string;
+  modEntitiesPath: string;
+  modItemsPath: string;
+  entityClassPath: string;
+  weaponClassPath: string;
+  managed: boolean;
+  rawJson: string;
+}
+
+export interface ModProjectilesResult {
+  modId: string;
+  specsDir: string;
+  projectiles: ModProjectileEntry[];
+}
+
+export interface UpsertProjectileResult {
+  id: string;
+  filePath: string;
+  modelPath: string;
+  texturePath: string;
+  textureDataUrl: string | null;
+  json: string;
+  className: string;
+  modEntitiesPath: string;
+  modItemsPath: string;
+  entityClassPath: string;
+  weaponClassPath: string;
+  writtenFiles: string[];
+}
+
+export interface ProjectileDraft {
+  id: string;
+  nameJa: string;
+  nameEn: string;
+  mode: ProjectileMode;
+  holdPose: WeaponHoldPose;
+  modelSource: WeaponModelSource;
+  muzzleOffset: [number, number, number];
+  damage: number;
+  maxRange: number;
+  velocity: number;
+  spreadDegrees: number;
+  gravity: boolean;
+  cooldownTicks: number;
+  pelletCount: number;
+  consumeOnUse: boolean;
+  ammoItemId: string;
+  explosionPower: number;
+  textureSourcePath: string | null;
+  textureBase64: string | null;
+}
+
+export interface BallisticsOverlayParams {
+  visible: boolean;
+  muzzleOffset: [number, number, number];
+  velocity: number;
+  spreadDegrees: number;
+  gravity: boolean;
+  maxRange: number;
+  pelletCount: number;
+}
+

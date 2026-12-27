@@ -263,6 +263,44 @@ export interface Translations {
   screenJavaSavedHint: string;
   screenJavaTabScreen: string;
   screenJavaTabMenu: string;
+  // M2.5-2 Ranged Weapon & Projectile Studio
+  guiProjectilesTitle: string;
+  projectileNewButton: string;
+  projectileNewTitle: string;
+  projectileInspectorTitle: string;
+  projectileViewportTitle: string;
+  projectileOverlayToggle: string;
+  projectileLegendMuzzle: string;
+  projectileLegendCone: string;
+  projectileLegendArc: string;
+  projectileModeLabel: string;
+  projectileModeThrowable: string;
+  projectileModeRanged: string;
+  projectileIdLabel: string;
+  projectileIdPlaceholder: string;
+  projectileIdRequired: string;
+  projectileNameJaPlaceholder: string;
+  projectileNameEnPlaceholder: string;
+  projectileHoldPoseLabel: string;
+  projectileModelSourceLabel: string;
+  projectileMuzzleOffsetLabel: string;
+  projectileBallisticsSection: string;
+  projectileDamageLabel: string;
+  projectileMaxRangeLabel: string;
+  projectileVelocityLabel: string;
+  projectileSpreadLabel: string;
+  projectileCooldownLabel: string;
+  projectilePelletLabel: string;
+  projectileExplosionLabel: string;
+  projectileGravityLabel: string;
+  projectileConsumeOnUseLabel: string;
+  projectileAmmoLabel: string;
+  projectileAmmoInfinite: string;
+  projectileOpenEntityJava: string;
+  projectileOpenWeaponJava: string;
+  projectileSavedHint: string;
+  projectileConfirmDelete: string;
+  projectileUnmanagedNotice: string;
 }
 
 const ja: Translations = {
@@ -523,6 +561,43 @@ const ja: Translations = {
   screenJavaSavedHint: 'Java ファイルを保存しました。',
   screenJavaTabScreen: 'Screen.java',
   screenJavaTabMenu: 'Menu.java',
+  guiProjectilesTitle: '飛び道具・遠距離武器',
+  projectileNewButton: '飛び道具・武器を追加',
+  projectileNewTitle: '新規飛び道具 / 武器',
+  projectileInspectorTitle: 'Ballistics Inspector',
+  projectileViewportTitle: '3D 弾道プレビュー',
+  projectileOverlayToggle: '弾道オーバーレイ',
+  projectileLegendMuzzle: 'マズル原点',
+  projectileLegendCone: '拡散コーン',
+  projectileLegendArc: '軌道',
+  projectileModeLabel: '動作モード',
+  projectileModeThrowable: '投擲型 (Throwable)',
+  projectileModeRanged: '発射型 (Gun / Bow)',
+  projectileIdLabel: 'レジストリ ID',
+  projectileIdPlaceholder: '例: rail_pistol',
+  projectileIdRequired: 'レジストリ ID を入力してください。',
+  projectileNameJaPlaceholder: '例: レールピストル',
+  projectileNameEnPlaceholder: '例: Rail Pistol',
+  projectileHoldPoseLabel: '構えポーズ (ArmPose)',
+  projectileModelSourceLabel: 'モデル種別',
+  projectileMuzzleOffsetLabel: 'マズルオフセット (ローカル X / Y / Z)',
+  projectileBallisticsSection: '弾道パラメータ',
+  projectileDamageLabel: 'ダメージ',
+  projectileMaxRangeLabel: '最大射程 (blocks)',
+  projectileVelocityLabel: '初速 (velocity)',
+  projectileSpreadLabel: '拡散角 (°)',
+  projectileCooldownLabel: 'クールダウン (ticks)',
+  projectilePelletLabel: '同時発射数 (pellet)',
+  projectileExplosionLabel: '着弾爆発力 (0=なし)',
+  projectileGravityLabel: '重力を適用 (gravity)',
+  projectileConsumeOnUseLabel: '投擲時にアイテム消費',
+  projectileAmmoLabel: '弾薬アイテム',
+  projectileAmmoInfinite: '無限 (消費なし)',
+  projectileOpenEntityJava: 'Entity Java',
+  projectileOpenWeaponJava: 'Weapon Java',
+  projectileSavedHint: 'スペック JSON・モデル・言語ファイル・Forge 1.20.1 Entity/Weapon Java を更新しました。',
+  projectileConfirmDelete: '武器 / 飛び道具「{id}」を削除しますか？JSON・生成 Java・登録も削除されます。',
+  projectileUnmanagedNotice: '手書き・未対応形式のスペック JSON のため、GUI 編集は無効です。',
 };
 
 const en: Translations = {
@@ -783,6 +858,43 @@ const en: Translations = {
   screenJavaSavedHint: 'Saved Java file.',
   screenJavaTabScreen: 'Screen.java',
   screenJavaTabMenu: 'Menu.java',
+  guiProjectilesTitle: 'Projectiles & Weapons',
+  projectileNewButton: 'New Projectile / Weapon',
+  projectileNewTitle: 'New Projectile / Weapon',
+  projectileInspectorTitle: 'Ballistics Inspector',
+  projectileViewportTitle: '3D Ballistics Viewport',
+  projectileOverlayToggle: 'Ballistics Overlay',
+  projectileLegendMuzzle: 'Muzzle Origin',
+  projectileLegendCone: 'Spread Cone',
+  projectileLegendArc: 'Arc',
+  projectileModeLabel: 'Mode',
+  projectileModeThrowable: 'Throwable',
+  projectileModeRanged: 'Gun / Bow (Ranged)',
+  projectileIdLabel: 'Registry ID',
+  projectileIdPlaceholder: 'e.g. rail_pistol',
+  projectileIdRequired: 'Registry ID is required.',
+  projectileNameJaPlaceholder: 'e.g. レールピストル',
+  projectileNameEnPlaceholder: 'e.g. Rail Pistol',
+  projectileHoldPoseLabel: 'Hold Pose (ArmPose)',
+  projectileModelSourceLabel: 'Model Source',
+  projectileMuzzleOffsetLabel: 'Muzzle Offset (Local X / Y / Z)',
+  projectileBallisticsSection: 'Ballistics',
+  projectileDamageLabel: 'Damage',
+  projectileMaxRangeLabel: 'Max Range (blocks)',
+  projectileVelocityLabel: 'Velocity',
+  projectileSpreadLabel: 'Random Spread (°)',
+  projectileCooldownLabel: 'Cooldown (ticks)',
+  projectilePelletLabel: 'Pellet Count',
+  projectileExplosionLabel: 'Explosion Power (0=none)',
+  projectileGravityLabel: 'Enable Gravity',
+  projectileConsumeOnUseLabel: 'Consume Item on Throw',
+  projectileAmmoLabel: 'Ammo Item',
+  projectileAmmoInfinite: 'Infinite (no ammo)',
+  projectileOpenEntityJava: 'Entity Java',
+  projectileOpenWeaponJava: 'Weapon Java',
+  projectileSavedHint: 'Updated spec JSON, item model, lang files, and Forge 1.20.1 Entity/Weapon Java files.',
+  projectileConfirmDelete: 'Delete projectile/weapon "{id}"? Its JSON, generated Java files, and registrations will also be removed.',
+  projectileUnmanagedNotice: 'Hand-written or unsupported spec JSON; GUI editing is disabled.',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };
