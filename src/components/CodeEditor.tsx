@@ -4,6 +4,7 @@ import type {
   CodeJumpTarget,
   DiffTarget,
   EditorMode,
+  GitHubUser,
   ModElementEntry,
   ModElementKind,
   ModElementsResult,
@@ -18,7 +19,15 @@ import type {
 } from '../types';
 import { DiffViewer } from './DiffViewer';
 import { GuiDashboard } from './GuiDashboard';
-import { BrandMarkIcon, CloseIcon, PlusIcon } from './Icons';
+import {
+  BrandMarkIcon,
+  CloseIcon,
+  DownloadIcon,
+  GitHubIcon,
+  LogOutIcon,
+  PlusIcon,
+  UserIcon,
+} from './Icons';
 
 const CODE_LINE_HEIGHT_PX = 21;
 const CODE_PADDING_TOP_PX = 12;
@@ -59,6 +68,10 @@ interface CodeEditorProps {
   onElementsChanged: () => void;
   onLog: (stream: 'stdout' | 'stderr' | 'system', line: string) => void;
   onOpenNewProject: () => void;
+  githubUser?: GitHubUser | null;
+  onOpenGitHubAuth?: () => void;
+  onOpenGitHubRepos?: () => void;
+  onGitHubLogout?: () => void;
   elements: ModElementsResult | null;
   elementsLoading: boolean;
   elementsError: string | null;
@@ -107,6 +120,10 @@ export function CodeEditor({
   onElementsChanged,
   onLog,
   onOpenNewProject,
+  githubUser = null,
+  onOpenGitHubAuth,
+  onOpenGitHubRepos,
+  onGitHubLogout,
   elements,
   elementsLoading,
   elementsError,
@@ -230,6 +247,61 @@ export function CodeEditor({
                 <span>{t.newProject}</span>
                 <kbd>Forge 1.20.1</kbd>
               </button>
+              {onOpenGitHubRepos && (
+                <button
+                  type="button"
+                  className="welcome-action-btn"
+                  onClick={onOpenGitHubRepos}
+                >
+                  <DownloadIcon size={14} />
+                  <span>{t.githubOpenRepoAction}</span>
+                  <kbd>GitHub</kbd>
+                </button>
+              )}
+              {onOpenGitHubAuth &&
+                (githubUser ? (
+                  <div className="gh-welcome-account">
+                    <button
+                      type="button"
+                      className="gh-welcome-profile"
+                      onClick={onOpenGitHubAuth}
+                    >
+                      {githubUser.avatarUrl ? (
+                        <img
+                          src={githubUser.avatarUrl}
+                          alt={githubUser.login}
+                          width={18}
+                          height={18}
+                          className="gh-sc-avatar"
+                        />
+                      ) : (
+                        <UserIcon size={13} />
+                      )}
+                      <span>{t.githubSignedInAs.replace('{login}', githubUser.login)}</span>
+                    </button>
+                    {onGitHubLogout && (
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label={t.githubLogout}
+                        title={t.githubLogout}
+                        onClick={onGitHubLogout}
+                      >
+                        <LogOutIcon size={13} />
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="welcome-action-btn"
+                    onClick={onOpenGitHubAuth}
+                  >
+                    <GitHubIcon size={14} />
+                    <span>{t.githubLogin}</span>
+                    <kbd>OAuth</kbd>
+                  </button>
+                ))}
             </div>
           </div>
         </div>

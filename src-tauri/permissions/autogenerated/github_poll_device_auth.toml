@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-github-poll-device-auth"
+description = "Enables the github_poll_device_auth command without any pre-configured scope."
+commands.allow = ["github_poll_device_auth"]
+
+[[permission]]
+identifier = "deny-github-poll-device-auth"
+description = "Denies the github_poll_device_auth command without any pre-configured scope."
+commands.deny = ["github_poll_device_auth"]

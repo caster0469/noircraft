@@ -11,6 +11,7 @@ import {
   ExternalLinkIcon,
   GitBranchIcon,
   GitPullRequestIcon,
+  LogInIcon,
 } from './Icons';
 
 interface PullRequestsPanelProps {
@@ -26,6 +27,7 @@ interface PullRequestsPanelProps {
   onPrCreated: (pr: GitHubPullRequest) => Promise<void>;
   onSelectPr: (pr: GitHubPullRequest) => void;
   onError: (message: string) => void;
+  onOpenGitHubAuth?: () => void;
 }
 
 export function PullRequestsPanel({
@@ -41,6 +43,7 @@ export function PullRequestsPanel({
   onPrCreated,
   onSelectPr,
   onError,
+  onOpenGitHubAuth,
 }: PullRequestsPanelProps) {
   const [filter, setFilter] = useState<'open' | 'merged'>('open');
   const [newBranchName, setNewBranchName] = useState('');
@@ -147,6 +150,16 @@ export function PullRequestsPanel({
               {prList.owner}/{prList.repo}
             </div>
           )}
+          {onOpenGitHubAuth && (
+            <button
+              type="button"
+              className="sc-button-primary gh-inline-btn gh-full-btn"
+              onClick={onOpenGitHubAuth}
+            >
+              <LogInIcon size={13} />
+              <span>{t.githubLogin}</span>
+            </button>
+          )}
           <code className="sc-code-hint">gh auth login</code>
         </div>
       </div>
@@ -185,9 +198,11 @@ export function PullRequestsPanel({
           </span>
           {prList.authSource && (
             <span className="sc-pr-auth-badge">
-              {prList.authSource === 'gh'
-                ? t.gitPrAuthSourceGh
-                : t.gitPrAuthSourceEnv}
+              {prList.authSource === 'oauth'
+                ? t.gitPrAuthSourceOauth
+                : prList.authSource === 'gh'
+                  ? t.gitPrAuthSourceGh
+                  : t.gitPrAuthSourceEnv}
             </span>
           )}
         </div>

@@ -42,6 +42,15 @@ fn main() {
             "github_list_prs",
             "github_create_pr",
             "github_get_pr_diff",
+            "github_start_device_auth",
+            "github_poll_device_auth",
+            "github_cancel_device_auth",
+            "github_get_user",
+            "github_logout",
+            "github_open_url",
+            "github_list_repos",
+            "github_clone_repo",
+            "github_create_repo",
         ])),
     )
     .expect("failed to run tauri-build");

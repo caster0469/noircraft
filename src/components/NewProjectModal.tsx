@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import type { Translations } from '../i18n';
+import type { Locale, Translations } from '../i18n';
 import { getDefaultProjectsDir, pickDirectory } from '../lib/tauri';
-import type { ExtensionInfo, NewProjectTab, TemplateId } from '../types';
+import type {
+  ExtensionInfo,
+  GitHubUser,
+  NewProjectTab,
+  TemplateId,
+} from '../types';
+import { GitHubRepoPicker } from './GitHubRepoPicker';
 import { ThemedSelect, type ThemedSelectOption } from './ThemedSelect';
 
 export interface CreateProjectRequest {
@@ -18,8 +24,13 @@ export interface CreateProjectRequest {
 
 interface NewProjectModalProps {
   t: Translations;
+  locale: Locale;
   open: boolean;
   extensions: ExtensionInfo[];
+  githubUser: GitHubUser | null;
+  onGitHubUserChange: (user: GitHubUser | null) => void;
+  onOpenGitHubAuth: () => void;
+  onRepoOpened: (projectDir: string, repoName: string, alreadyExisted: boolean) => void;
   onClose: () => void;
   onCreate: (params: CreateProjectRequest) => Promise<void>;
 }
@@ -42,12 +53,18 @@ function joinPath(base: string, child: string): string {
 
 export function NewProjectModal({
   t,
+  locale,
   open,
   extensions,
+  githubUser,
+  onGitHubUserChange,
+  onOpenGitHubAuth,
+  onRepoOpened,
   onClose,
   onCreate,
 }: NewProjectModalProps) {
   const [activeTab, setActiveTab] = useState<NewProjectTab>('beginner');
+  const [cloneBusy, setCloneBusy] = useState(false);
   const [templateId, setTemplateId] = useState<TemplateId>('blank');
 
   const [modName, setModName] = useState('Noir Example Mod');
@@ -172,21 +189,27 @@ export function NewProjectModal({
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={() => !cloneBusy && onClose()}>
       <div className="modal-card modal-card-wide" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2>{t.modalTitle}</h2>
-          <button type="button" className="btn-ghost" onClick={onClose}>
+          <button
+            type="button"
+            className="btn-ghost"
+            disabled={cloneBusy}
+            onClick={onClose}
+          >
             ✕
           </button>
         </div>
 
-        <div className="modal-tabs" role="tablist">
+        <div className="modal-tabs modal-tabs-3" role="tablist">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'beginner'}
             className={`modal-tab ${activeTab === 'beginner' ? 'active' : ''}`}
+            disabled={cloneBusy}
             onClick={() => setActiveTab('beginner')}
           >
             {t.tabBeginner}
@@ -196,12 +219,40 @@ export function NewProjectModal({
             role="tab"
             aria-selected={activeTab === 'pro'}
             className={`modal-tab ${activeTab === 'pro' ? 'active' : ''}`}
+            disabled={cloneBusy}
             onClick={() => setActiveTab('pro')}
           >
             {t.tabPro}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'github'}
+            className={`modal-tab ${activeTab === 'github' ? 'active' : ''}`}
+            disabled={cloneBusy}
+            onClick={() => setActiveTab('github')}
+          >
+            {t.githubTabOpenRepo}
+          </button>
         </div>
 
+        {activeTab === 'github' ? (
+          <div className="modal-body">
+            <GitHubRepoPicker
+              t={t}
+              locale={locale}
+              active={open && activeTab === 'github'}
+              user={githubUser}
+              onUserChange={onGitHubUserChange}
+              onOpenAuth={onOpenGitHubAuth}
+              onRepoOpened={(projectDir, repoName, alreadyExisted) => {
+                onRepoOpened(projectDir, repoName, alreadyExisted);
+                onClose();
+              }}
+              onBusyChange={setCloneBusy}
+            />
+          </div>
+        ) : (
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
             <div className="field">
@@ -366,6 +417,7 @@ export function NewProjectModal({
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

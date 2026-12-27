@@ -1,7 +1,7 @@
 export type EditorMode = 'gui' | 'code';
 export type ThemeMode = 'dark' | 'light';
 export type TemplateId = 'blank' | 'starter-item';
-export type NewProjectTab = 'beginner' | 'pro';
+export type NewProjectTab = 'beginner' | 'pro' | 'github';
 export type SidebarView = 'explorer' | 'elements' | 'git' | 'run' | 'settings';
 export type BottomPanelTab = 'console' | 'problems';
 export type WorkshopSection = 'items' | 'blocks';
@@ -620,3 +620,58 @@ export interface GitHubPrDiff {
 export type DiffTarget =
   | { kind: 'file'; path: string; staged: boolean; status: string }
   | { kind: 'pr'; pr: GitHubPullRequest };
+
+export interface GitHubUser {
+  login: string;
+  avatarUrl: string;
+  name: string | null;
+}
+
+export interface GitHubAuthStatus {
+  authenticated: boolean;
+  user: GitHubUser | null;
+  authSource: string | null;
+}
+
+export interface GitHubDeviceFlowStart {
+  userCode: string;
+  verificationUri: string;
+  expiresIn: number;
+  interval: number;
+}
+
+export type GitHubDevicePollResult =
+  | { status: 'pending' }
+  | { status: 'slowDown'; interval: number }
+  | { status: 'authorized'; user: GitHubUser }
+  | { status: 'expired' }
+  | { status: 'denied' };
+
+export interface GitHubRepoItem {
+  name: string;
+  fullName: string;
+  private: boolean;
+  updatedAt: string;
+  cloneUrl: string;
+  defaultBranch: string;
+  description: string | null;
+  alreadyCloned: boolean;
+  localPath: string | null;
+}
+
+export interface GitHubCloneResult {
+  projectDir: string;
+  repoName: string;
+  alreadyExisted: boolean;
+}
+
+export interface GitHubCreateRepoResult {
+  name: string;
+  fullName: string;
+  cloneUrl: string;
+  htmlUrl: string;
+  private: boolean;
+  originConnected: boolean;
+  pushed: boolean;
+  pushError: string | null;
+}

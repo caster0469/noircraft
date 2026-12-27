@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 const DEFAULT_GIT_TIMEOUT: Duration = Duration::from_secs(30);
 const NETWORK_GIT_TIMEOUT: Duration = Duration::from_secs(60);
+const CLONE_GIT_TIMEOUT: Duration = Duration::from_secs(180);
 const MAX_CONCURRENT_GIT: usize = 3;
 const MAX_DIFF_BYTES: u64 = 1024 * 1024; // 1 MiB
 
@@ -183,7 +184,7 @@ fn apply_github_extraheader(command: &mut Command, secret: &str) {
     );
 }
 
-fn sanitize_output(text: &str, token: Option<&str>) -> String {
+pub(crate) fn sanitize_output(text: &str, token: Option<&str>) -> String {
     let trimmed = text.trim();
     match token {
         Some(secret) if !secret.is_empty() => {
@@ -267,6 +268,8 @@ fn command_label(args: &[&str]) -> &'static str {
             "push" => return "git push",
             "pull" => return "git pull",
             "fetch" => return "git fetch",
+            "clone" => return "git clone",
+            "remote" => return "git remote",
             "show" => return "git show",
             "init" => return "git init",
             _ => {}
@@ -932,3 +935,91 @@ pub async fn git_init_repo(project_dir: String) -> Result<(), String> {
     .await
     .map_err(|e| format!("Failed to initialize Git repository: {e}"))?
 }
+
+pub(crate) fn has_head_commit(project_dir: &Path) -> bool {
+    run_git(project_dir, &["rev-parse", "--verify", "HEAD"], None)
+        .map(|output| output.status.success())
+        .unwrap_or(false)
+}
+
+pub(crate) fn ensure_repo_and_set_origin(project_dir: &Path, remote_url: &str) -> Result<(), String> {
+    if !project_dir.exists() {
+        return Err("Project directory does not exist".to_string());
+    }
+    let gitignore_path = project_dir.join(".gitignore");
+    if !gitignore_path.exists() {
+        let _ = std::fs::write(&gitignore_path, DEFAULT_MOD_GITIGNORE);
+    }
+    let toplevel = match lookup_repo_toplevel(Some(project_dir))? {
+        RepoLookup::Ready(p) => p,
+        RepoLookup::NotARepository => {
+            run_git_checked(project_dir, &["init"], None)?;
+            project_dir.to_path_buf()
+        }
+        RepoLookup::NoWorkspace => return Err("Project directory does not exist".to_string()),
+        RepoLookup::GitNotInstalled => {
+            return Err("Git is not installed or not found on PATH".to_string());
+        }
+    };
+    let has_origin = run_git(&toplevel, &["remote", "get-url", "origin"], None)
+        .map(|output| output.status.success())
+        .unwrap_or(false);
+    if has_origin {
+        run_git_checked(&toplevel, &["remote", "set-url", "origin", remote_url], None)?;
+    } else {
+        run_git_checked(&toplevel, &["remote", "add", "origin", remote_url], None)?;
+    }
+    Ok(())
+}
+
+/// Clones `clone_url` into `dest_dir` using an optional GitHub token passed via
+/// `GIT_CONFIG_*` extraheader (never embedded in the URL or printed in logs).
+/// Returns `Ok(true)` if `dest_dir` is already a Git repository (open immediately),
+/// or `Ok(false)` if freshly cloned.
+pub(crate) fn clone_repository(
+    clone_url: &str,
+    dest_dir: &Path,
+    token: Option<&str>,
+) -> Result<bool, String> {
+    if dest_dir.join(".git").exists() {
+        return Ok(true);
+    }
+    if dest_dir.exists() {
+        if dest_dir.is_file() {
+            return Err(format!(
+                "Destination path exists and is a file: {}",
+                dest_dir.display()
+            ));
+        }
+        let mut entries = std::fs::read_dir(dest_dir)
+            .map_err(|e| format!("Failed to inspect destination directory: {e}"))?;
+        if entries.next().is_some() {
+            return Err(format!(
+                "Destination directory already exists and is not empty: {}",
+                dest_dir.display()
+            ));
+        }
+    }
+
+    let parent = dest_dir
+        .parent()
+        .ok_or_else(|| "Invalid destination path".to_string())?;
+    if !parent.exists() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("Failed to create destination parent directory: {e}"))?;
+    }
+
+    let dest_str = dest_dir
+        .to_str()
+        .ok_or_else(|| "Invalid destination path encoding".to_string())?;
+
+    run_git_checked_with_timeout(
+        parent,
+        &["clone", "--", clone_url, dest_str],
+        token,
+        CLONE_GIT_TIMEOUT,
+    )?;
+
+    Ok(false)
+}
+

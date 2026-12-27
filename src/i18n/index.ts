@@ -402,6 +402,52 @@ export interface Translations {
   problemCategoryGeneral: string;
   jumpToLocationHint: string;
   jumpFileNotFound: string;
+  // M3-3 GitHub OAuth, Repo Clone & Publish
+  gitPrAuthSourceOauth: string;
+  githubLogin: string;
+  githubLogout: string;
+  githubAccountTitle: string;
+  githubAccountDesc: string;
+  githubChecking: string;
+  githubConnected: string;
+  githubSignedInAs: string;
+  githubUserCode: string;
+  githubCopyCode: string;
+  githubCopied: string;
+  githubOpenBrowser: string;
+  githubWaiting: string;
+  githubExpired: string;
+  githubDenied: string;
+  githubClipboardError: string;
+  githubTabOpenRepo: string;
+  githubOpenRepoTitle: string;
+  githubOpenRepoAction: string;
+  githubRepoSearchPlaceholder: string;
+  githubRepoLoading: string;
+  githubRepoEmpty: string;
+  githubRepoNoMatch: string;
+  githubRepoPublic: string;
+  githubRepoPrivate: string;
+  githubRepoCloneAndOpen: string;
+  githubRepoOpenExisting: string;
+  githubRepoAlreadyCloned: string;
+  githubRepoCloning: string;
+  githubRepoNotAuthenticated: string;
+  githubRepoDestLabel: string;
+  githubRepoDestDefault: string;
+  githubRepoDestReset: string;
+  githubPublishAction: string;
+  githubPublishTitle: string;
+  githubPublishDesc: string;
+  githubPublishNameLabel: string;
+  githubPublishNamePlaceholder: string;
+  githubPublishDescLabel: string;
+  githubPublishDescPlaceholder: string;
+  githubPublishVisibilityLabel: string;
+  githubPublishSubmit: string;
+  githubPublishing: string;
+  githubPublishSuccess: string;
+  githubPublishNoCommitHint: string;
 }
 
 const ja: Translations = {
@@ -797,6 +843,51 @@ const ja: Translations = {
   problemCategoryGeneral: 'エラー',
   jumpToLocationHint: 'クリックで Code モードで該当行を開く',
   jumpFileNotFound: '対象ファイルを開けませんでした: {path}',
+  gitPrAuthSourceOauth: 'OAuth',
+  githubLogin: 'GitHub でログイン',
+  githubLogout: 'ログアウト',
+  githubAccountTitle: 'GitHub アカウント',
+  githubAccountDesc: 'GitHub でログインすると、リポジトリの 1 クリッククローン・作成・プライベートリポジトリの Pull/Push・PR 機能が利用できます。',
+  githubChecking: '接続状態を確認中...',
+  githubConnected: 'GitHub に接続しました',
+  githubSignedInAs: '@{login} としてログイン中',
+  githubUserCode: '認証コード',
+  githubCopyCode: 'コードをコピー',
+  githubCopied: 'コピー済み',
+  githubOpenBrowser: 'ブラウザで認証ページを開く',
+  githubWaiting: 'ブラウザでの承認を待機中...',
+  githubExpired: '認証コードの有効期限が切れました。もう一度お試しください。',
+  githubDenied: 'GitHub 側で認証がキャンセルされました。',
+  githubClipboardError: 'クリップボードにコピーできませんでした。',
+  githubTabOpenRepo: 'GitHub から開く',
+  githubOpenRepoTitle: 'GitHub リポジトリから開く',
+  githubOpenRepoAction: 'GitHub リポジトリから開く',
+  githubRepoSearchPlaceholder: 'リポジトリを検索...',
+  githubRepoLoading: 'リポジトリ一覧を取得中...',
+  githubRepoEmpty: '表示できるリポジトリがありません。',
+  githubRepoNoMatch: '条件に一致するリポジトリがありません。',
+  githubRepoPublic: 'Public',
+  githubRepoPrivate: 'Private',
+  githubRepoCloneAndOpen: 'クローンして開く',
+  githubRepoOpenExisting: '開く',
+  githubRepoAlreadyCloned: 'クローン済み',
+  githubRepoCloning: '{repo} をクローン中...',
+  githubRepoNotAuthenticated: 'リポジトリを表示するには GitHub にログインしてください。',
+  githubRepoDestLabel: 'クローン先親フォルダ',
+  githubRepoDestDefault: '既定: ~/NoirCraftProjects',
+  githubRepoDestReset: '既定に戻す',
+  githubPublishAction: 'GitHub に公開',
+  githubPublishTitle: 'GitHub に公開 (Publish to GitHub)',
+  githubPublishDesc: '新しい GitHub リポジトリを作成し、このプロジェクトの origin リモートに接続します。',
+  githubPublishNameLabel: 'リポジトリ名',
+  githubPublishNamePlaceholder: 'my-minecraft-mod',
+  githubPublishDescLabel: '説明 (任意)',
+  githubPublishDescPlaceholder: 'Minecraft 1.20.1 Mod',
+  githubPublishVisibilityLabel: '公開設定',
+  githubPublishSubmit: 'リポジトリを作成して接続',
+  githubPublishing: '公開中...',
+  githubPublishSuccess: '{repo} を作成して origin に接続しました。',
+  githubPublishNoCommitHint: 'まだコミットがありません。「変更」タブで初回コミット後に Push してください。',
 };
 
 const en: Translations = {
@@ -1192,6 +1283,51 @@ const en: Translations = {
   problemCategoryGeneral: 'Error',
   jumpToLocationHint: 'Click to open this line in Code mode',
   jumpFileNotFound: 'Could not open target file: {path}',
+  gitPrAuthSourceOauth: 'OAuth',
+  githubLogin: 'Sign in with GitHub',
+  githubLogout: 'Sign out',
+  githubAccountTitle: 'GitHub Account',
+  githubAccountDesc: 'Sign in with GitHub to clone repositories in 1 click, publish local projects, sync private repos, and manage pull requests.',
+  githubChecking: 'Checking authentication...',
+  githubConnected: 'Connected to GitHub',
+  githubSignedInAs: 'Signed in as @{login}',
+  githubUserCode: 'One-time code',
+  githubCopyCode: 'Copy Code',
+  githubCopied: 'Copied',
+  githubOpenBrowser: 'Open GitHub in Browser',
+  githubWaiting: 'Waiting for authorization in browser...',
+  githubExpired: 'The verification code expired. Please try again.',
+  githubDenied: 'Authorization was cancelled on GitHub.',
+  githubClipboardError: 'Could not copy code to clipboard.',
+  githubTabOpenRepo: 'Open from GitHub',
+  githubOpenRepoTitle: 'Open from GitHub Repository',
+  githubOpenRepoAction: 'Open from GitHub Repository',
+  githubRepoSearchPlaceholder: 'Search repositories...',
+  githubRepoLoading: 'Loading repositories...',
+  githubRepoEmpty: 'No repositories found.',
+  githubRepoNoMatch: 'No repositories match your search.',
+  githubRepoPublic: 'Public',
+  githubRepoPrivate: 'Private',
+  githubRepoCloneAndOpen: 'Clone & Open',
+  githubRepoOpenExisting: 'Open',
+  githubRepoAlreadyCloned: 'Cloned',
+  githubRepoCloning: 'Cloning {repo}...',
+  githubRepoNotAuthenticated: 'Sign in with GitHub to browse your repositories.',
+  githubRepoDestLabel: 'Destination Parent Folder',
+  githubRepoDestDefault: 'Default: ~/NoirCraftProjects',
+  githubRepoDestReset: 'Reset',
+  githubPublishAction: 'Publish to GitHub',
+  githubPublishTitle: 'Publish to GitHub',
+  githubPublishDesc: 'Create a new GitHub repository and connect it as the origin remote for this project.',
+  githubPublishNameLabel: 'Repository Name',
+  githubPublishNamePlaceholder: 'my-minecraft-mod',
+  githubPublishDescLabel: 'Description (optional)',
+  githubPublishDescPlaceholder: 'Minecraft 1.20.1 Mod',
+  githubPublishVisibilityLabel: 'Visibility',
+  githubPublishSubmit: 'Create & Connect Origin',
+  githubPublishing: 'Publishing...',
+  githubPublishSuccess: 'Created {repo} and connected origin.',
+  githubPublishNoCommitHint: 'No commits yet. Commit your files in Changes and push to GitHub.',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };

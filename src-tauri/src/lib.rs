@@ -19,6 +19,11 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(gradle::GradleState::default())
         .manage(watcher::WatcherState::default())
+        .manage(github::GitHubAuthState::default())
+        .setup(|app| {
+            github::init_token_store(app.handle());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             extensions::list_target_extensions,
             extensions::get_default_projects_dir,
@@ -61,6 +66,15 @@ pub fn run() {
             github::github_list_prs,
             github::github_create_pr,
             github::github_get_pr_diff,
+            github::github_start_device_auth,
+            github::github_poll_device_auth,
+            github::github_cancel_device_auth,
+            github::github_get_user,
+            github::github_logout,
+            github::github_open_url,
+            github::github_list_repos,
+            github::github_clone_repo,
+            github::github_create_repo,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NoirCraft");

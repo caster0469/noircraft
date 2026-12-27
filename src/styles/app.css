@@ -4972,3 +4972,462 @@ svg {
   display: flex;
   flex-direction: column;
 }
+
+/* =========================================================
+   M3-3 GitHub OAuth, Repo Picker, Clone & Publish (Noir 1px)
+   ========================================================= */
+
+.modal-tabs-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.gh-modal-card {
+  max-width: 520px;
+}
+
+.gh-modal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gh-error {
+  padding: 8px 10px;
+  border: 1px solid var(--error);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--error);
+  font-size: 12px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.gh-success {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.gh-muted {
+  margin: 0;
+  color: var(--secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.gh-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.gh-full-btn {
+  width: 100%;
+}
+
+.gh-account-card,
+.gh-device-flow,
+.gh-signed-out {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gh-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.gh-avatar {
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.gh-avatar-fallback {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--sidebar);
+  color: var(--secondary);
+  flex-shrink: 0;
+}
+
+.gh-profile-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gh-profile-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.gh-profile-login {
+  font-size: 12px;
+  color: var(--secondary);
+  font-family: var(--font-mono);
+}
+
+.gh-code-label {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.gh-code-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gh-user-code {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-align: center;
+}
+
+.gh-waiting-row,
+.gh-clone-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+
+.gh-clone-status {
+  padding: 16px 8px;
+  justify-content: center;
+}
+
+.gh-spinner {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--border-strong);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: gh-spin 0.8s linear infinite;
+}
+
+@keyframes gh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gh-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Source Control account bar & Publish banner */
+.gh-sc-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 10px 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+}
+
+.gh-sc-user {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.gh-sc-user:hover {
+  background: var(--hover);
+  border-color: var(--border-strong);
+}
+
+.gh-sc-avatar {
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.gh-sc-login {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+}
+
+.gh-sc-login-btn {
+  justify-content: space-between;
+  padding: 0 8px;
+}
+
+.gh-publish-banner {
+  padding: 0 10px 8px;
+}
+
+/* Welcome Hub logged-in account row */
+.gh-welcome-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--sidebar);
+}
+
+.gh-welcome-profile {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 12px;
+  text-align: left;
+}
+
+.gh-welcome-profile span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Repo picker */
+.gh-repo-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gh-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gh-search-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  height: 30px;
+  border: 1px solid var(--control);
+  border-radius: 3px;
+  background: var(--background);
+  color: var(--muted);
+}
+
+.gh-search-wrap:focus-within {
+  border-color: var(--focus);
+  color: var(--text);
+}
+
+.gh-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+}
+
+.gh-dest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--secondary);
+}
+
+.gh-dest-path {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.gh-dest-path span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+}
+
+.gh-dest-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gh-text-btn {
+  font-size: 11px;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.gh-text-btn:hover {
+  color: var(--secondary);
+}
+
+.gh-repo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 310px;
+  overflow-y: auto;
+}
+
+.gh-repo-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+}
+
+.gh-repo-item:hover {
+  background: var(--hover);
+  border-color: var(--border-strong);
+}
+
+.gh-repo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gh-repo-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gh-repo-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.gh-repo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  font-size: 10px;
+  color: var(--secondary);
+  background: var(--sidebar);
+}
+
+.gh-repo-badge-strong {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.gh-repo-desc {
+  font-size: 11.5px;
+  color: var(--secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gh-repo-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.gh-repo-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.gh-visibility-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gh-visibility-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 500;
+}

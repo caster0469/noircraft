@@ -3,11 +3,14 @@ import { ActivityBar } from './components/ActivityBar';
 import { CodeEditor } from './components/CodeEditor';
 import { ConsolePanel, type ProblemEntry } from './components/ConsolePanel';
 import { FileTree } from './components/FileTree';
+import { GitHubAuthModal } from './components/GitHubAuthModal';
+import { GitHubRepoModal } from './components/GitHubRepoModal';
 import { ModElementsSidebar } from './components/ModElementsSidebar';
 import {
   NewProjectModal,
   type CreateProjectRequest,
 } from './components/NewProjectModal';
+import { PublishRepoModal } from './components/PublishRepoModal';
 import { RunManagerSidebar } from './components/RunManagerSidebar';
 import { SettingsSidebar } from './components/SettingsSidebar';
 import { SourceControlSidebar } from './components/SourceControlSidebar';
@@ -24,6 +27,8 @@ import {
   createModProject,
   detectJdk,
   gitStatus,
+  githubGetUser,
+  githubLogout,
   installJdk,
   listModElements,
   listModProjectiles,
@@ -49,6 +54,8 @@ import type {
   EditorMode,
   ExtensionInfo,
   FileTreeNode,
+  GitHubCreateRepoResult,
+  GitHubUser,
   GradleLogEvent,
   JdkInfo,
   JdkInstallProgressEvent,
@@ -123,6 +130,10 @@ export function App() {
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [runStatus, setRunStatus] = useState<RunStatus>('idle');
   const [modalOpen, setModalOpen] = useState<boolean>(false);
+  const [githubUser, setGithubUser] = useState<GitHubUser | null>(null);
+  const [githubAuthOpen, setGithubAuthOpen] = useState<boolean>(false);
+  const [githubRepoModalOpen, setGithubRepoModalOpen] = useState<boolean>(false);
+  const [publishRepoModalOpen, setPublishRepoModalOpen] = useState<boolean>(false);
   const [gitChangedCount, setGitChangedCount] = useState<number>(0);
   const [gitRefreshSignal, setGitRefreshSignal] = useState<number>(0);
   const [activeDiff, setActiveDiff] = useState<DiffTarget | null>(null);
@@ -380,6 +391,20 @@ export function App() {
         checkJdk(17);
       });
   }, [checkJdk]);
+
+  useEffect(() => {
+    let active = true;
+    githubGetUser()
+      .then((status) => {
+        if (active) setGithubUser(status.user);
+      })
+      .catch(() => {
+        // Ignore offline/unauthenticated startup check failures.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let unlistenLog: (() => void) | undefined;
@@ -696,6 +721,78 @@ export function App() {
     [refreshTree],
   );
 
+  const handleOpenGitHubRepo = useCallback(
+    (dir: string, repoName: string, alreadyExisted: boolean) => {
+      setProjectMeta(null);
+      setSelectedFile(null);
+      setSavedContent('');
+      setEditorContent('');
+      setExternalChangeDetected(false);
+      setActiveDiff(null);
+      setProjectDir(dir);
+      void refreshTree(dir).catch(() => {});
+      setGitRefreshSignal((prev) => prev + 1);
+      setSidebarView('explorer');
+      setSidebarOpen(true);
+      setMode('gui');
+      setLogs((prev) => [
+        ...prev,
+        {
+          stream: 'system',
+          line: alreadyExisted
+            ? `Opened existing repository '${repoName}' at ${dir}`
+            : `Cloned and opened repository '${repoName}' at ${dir}`,
+        },
+      ]);
+    },
+    [refreshTree],
+  );
+
+  const handleGitHubLogout = useCallback(async () => {
+    try {
+      await githubLogout();
+      setGithubUser(null);
+      setGitRefreshSignal((prev) => prev + 1);
+      setLogs((prev) => [
+        ...prev,
+        { stream: 'system', line: '[GitHub] Signed out.' },
+      ]);
+    } catch (err) {
+      setLogs((prev) => [
+        ...prev,
+        { stream: 'stderr', line: `[GitHub] Logout failed: ${String(err)}` },
+      ]);
+    }
+  }, []);
+
+  const handleRepoPublished = useCallback(
+    (result: GitHubCreateRepoResult) => {
+      setGitRefreshSignal((prev) => prev + 1);
+      setLogs((prev) => {
+        const next: GradleLogEvent[] = [
+          ...prev,
+          {
+            stream: 'system',
+            line: t.githubPublishSuccess.replace('{repo}', result.fullName),
+          },
+        ];
+        if (result.pushError) {
+          next.push({
+            stream: 'stderr',
+            line: `[GitHub Push] ${result.pushError}`,
+          });
+        } else if (!result.pushed) {
+          next.push({
+            stream: 'system',
+            line: t.githubPublishNoCommitHint,
+          });
+        }
+        return next;
+      });
+    },
+    [t.githubPublishSuccess, t.githubPublishNoCommitHint],
+  );
+
   const handleInstallJdk = useCallback(async () => {
     if (jdkInstalling) return;
     const requiredMajor = activeExtension?.javaVersion ?? 17;
@@ -989,6 +1086,13 @@ export function App() {
                 setLogs((prev) => [...prev, { stream, line }]);
               }}
               refreshSignal={gitRefreshSignal}
+              githubUser={githubUser}
+              onOpenGitHubAuth={() => setGithubAuthOpen(true)}
+              onOpenGitHubRepos={() => setGithubRepoModalOpen(true)}
+              onOpenPublishRepo={() => setPublishRepoModalOpen(true)}
+              onGitHubLogout={() => {
+                void handleGitHubLogout();
+              }}
             />
           ) : sidebarView === 'run' ? (
             <RunManagerSidebar
@@ -1080,6 +1184,12 @@ export function App() {
               setLogs((prev) => [...prev, { stream, line }]);
             }}
             onOpenNewProject={() => setModalOpen(true)}
+            githubUser={githubUser}
+            onOpenGitHubAuth={() => setGithubAuthOpen(true)}
+            onOpenGitHubRepos={() => setGithubRepoModalOpen(true)}
+            onGitHubLogout={() => {
+              void handleGitHubLogout();
+            }}
             elements={elements}
             elementsLoading={elementsLoading}
             elementsError={elementsError}
@@ -1171,10 +1281,52 @@ export function App() {
 
       <NewProjectModal
         t={t}
+        locale={locale}
         open={modalOpen}
         extensions={extensions}
+        githubUser={githubUser}
+        onGitHubUserChange={setGithubUser}
+        onOpenGitHubAuth={() => setGithubAuthOpen(true)}
+        onRepoOpened={handleOpenGitHubRepo}
         onClose={() => setModalOpen(false)}
         onCreate={handleCreateProject}
+      />
+
+      <GitHubAuthModal
+        t={t}
+        open={githubAuthOpen}
+        user={githubUser}
+        onUserChange={(nextUser) => {
+          setGithubUser(nextUser);
+          setGitRefreshSignal((prev) => prev + 1);
+        }}
+        onClose={() => setGithubAuthOpen(false)}
+      />
+
+      <GitHubRepoModal
+        t={t}
+        locale={locale}
+        open={githubRepoModalOpen}
+        user={githubUser}
+        onUserChange={setGithubUser}
+        onOpenAuth={() => setGithubAuthOpen(true)}
+        onRepoOpened={handleOpenGitHubRepo}
+        onClose={() => setGithubRepoModalOpen(false)}
+      />
+
+      <PublishRepoModal
+        t={t}
+        open={publishRepoModalOpen}
+        projectDir={projectDir}
+        defaultName={
+          activeModId ||
+          (projectDir
+            ? projectDir.split(/[\\/]/).filter(Boolean).pop() ?? 'noircraft-mod'
+            : 'noircraft-mod')
+        }
+        onClose={() => setPublishRepoModalOpen(false)}
+        onPublished={handleRepoPublished}
+        onRequireAuth={() => setGithubAuthOpen(true)}
       />
     </div>
   );

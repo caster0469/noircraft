@@ -7,9 +7,15 @@ import type {
   FileTreeNode,
   GitBranch,
   GitFileDiff,
+  GitHubAuthStatus,
+  GitHubCloneResult,
+  GitHubCreateRepoResult,
+  GitHubDeviceFlowStart,
+  GitHubDevicePollResult,
   GitHubPrDiff,
   GitHubPrListResult,
   GitHubPullRequest,
+  GitHubRepoItem,
   GitStatus,
   GradleExitEvent,
   GradleLogEvent,
@@ -353,5 +359,59 @@ export function githubGetPrDiff(
   prNumber: number,
 ): Promise<GitHubPrDiff> {
   return invoke<GitHubPrDiff>('github_get_pr_diff', { projectDir, prNumber });
+}
+
+export function githubStartDeviceAuth(): Promise<GitHubDeviceFlowStart> {
+  return invoke<GitHubDeviceFlowStart>('github_start_device_auth');
+}
+
+export function githubPollDeviceAuth(): Promise<GitHubDevicePollResult> {
+  return invoke<GitHubDevicePollResult>('github_poll_device_auth');
+}
+
+export function githubCancelDeviceAuth(): Promise<void> {
+  return invoke<void>('github_cancel_device_auth');
+}
+
+export function githubGetUser(): Promise<GitHubAuthStatus> {
+  return invoke<GitHubAuthStatus>('github_get_user');
+}
+
+export function githubLogout(): Promise<GitHubAuthStatus> {
+  return invoke<GitHubAuthStatus>('github_logout');
+}
+
+export function githubOpenUrl(url: string): Promise<void> {
+  return invoke<void>('github_open_url', { url });
+}
+
+export function githubListRepos(query?: string): Promise<GitHubRepoItem[]> {
+  return invoke<GitHubRepoItem[]>('github_list_repos', {
+    query: query ?? null,
+  });
+}
+
+export function githubCloneRepo(params: {
+  cloneUrl: string;
+  targetDir?: string | null;
+}): Promise<GitHubCloneResult> {
+  return invoke<GitHubCloneResult>('github_clone_repo', {
+    cloneUrl: params.cloneUrl,
+    targetDir: params.targetDir ?? null,
+  });
+}
+
+export function githubCreateRepo(params: {
+  projectDir?: string | null;
+  name: string;
+  isPrivate: boolean;
+  description?: string | null;
+}): Promise<GitHubCreateRepoResult> {
+  return invoke<GitHubCreateRepoResult>('github_create_repo', {
+    projectDir: params.projectDir ?? null,
+    name: params.name,
+    isPrivate: params.isPrivate,
+    description: params.description ?? null,
+  });
 }
 

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-github-open-url"
+description = "Enables the github_open_url command without any pre-configured scope."
+commands.allow = ["github_open_url"]
+
+[[permission]]
+identifier = "deny-github-open-url"
+description = "Denies the github_open_url command without any pre-configured scope."
+commands.deny = ["github_open_url"]
