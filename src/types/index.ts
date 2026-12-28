@@ -716,3 +716,22 @@ export interface GitHubCreateRepoResult {
   pushed: boolean;
   pushError: string | null;
 }
+
+export type UpdateStatus =
+  | 'idle'
+  | 'checking'
+  | 'upToDate'
+  | 'available'
+  | 'downloading'
+  | 'installing'
+  | 'error';
+
+export interface UpdaterState {
+  status: UpdateStatus;
+  availableVersion?: string;
+  downloadedBytes?: number;
+  totalBytes?: number;
+  errorMessage?: string;
+  autoUpdateSupported: boolean;
+}
+

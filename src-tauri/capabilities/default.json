@@ -61,6 +61,9 @@
     "allow-github-open-url",
     "allow-github-list-repos",
     "allow-github-clone-repo",
-    "allow-github-create-repo"
+    "allow-github-create-repo",
+    "allow-is-auto-update-supported",
+    "updater:default",
+    "process:allow-restart"
   ]
 }

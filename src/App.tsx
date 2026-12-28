@@ -19,7 +19,14 @@ import { SettingsSidebar } from './components/SettingsSidebar';
 import { SourceControlSidebar } from './components/SourceControlSidebar';
 import { StatusBar } from './components/StatusBar';
 import { TopBar } from './components/TopBar';
+import { UpdatePromptModal } from './components/UpdatePromptModal';
 import { translations, type Locale } from './i18n';
+import {
+  checkForUpdates,
+  dismissUpdatePrompt,
+  setUpdaterLocale,
+  useUpdater,
+} from './lib/updater';
 import {
   extractModPackageFromMainFile,
   extractProblemsFromLogs,
@@ -166,6 +173,8 @@ export function App() {
     useState<boolean>(false);
   const [jumpTarget, setJumpTarget] = useState<CodeJumpTarget | null>(null);
   const jumpNonceRef = useRef<number>(0);
+  const { updater, showUpdatePrompt } = useUpdater();
+  const [focusUpdatesTick, setFocusUpdatesTick] = useState<number>(0);
 
   const t = translations[locale];
   const isDirty = selectedFile !== null && editorContent !== savedContent;
@@ -243,7 +252,12 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.lang = locale;
+    setUpdaterLocale(locale);
   }, [locale]);
+
+  useEffect(() => {
+    void checkForUpdates({ silent: true });
+  }, []);
 
   const loadElements = useCallback(
     async (dir: string): Promise<ModElementsResult | null> => {
@@ -1333,6 +1347,8 @@ export function App() {
                 void checkJdk(activeExtension?.javaVersion ?? 17);
               }}
               jdkChecking={jdkChecking}
+              updater={updater}
+              focusUpdatesTick={focusUpdatesTick}
             />
           ))}
 
@@ -1509,6 +1525,12 @@ export function App() {
           setSidebarOpen(true);
         }}
         runStatus={runStatus}
+        updater={updater}
+        onOpenUpdates={() => {
+          setSidebarView('settings');
+          setSidebarOpen(true);
+          setFocusUpdatesTick((prev) => prev + 1);
+        }}
       />
 
       <NewProjectModal
@@ -1566,6 +1588,13 @@ export function App() {
         open={extInstallModalOpen}
         onClose={() => setExtInstallModalOpen(false)}
         onInstalled={handleCustomExtensionInstalled}
+      />
+
+      <UpdatePromptModal
+        t={t}
+        open={showUpdatePrompt}
+        updater={updater}
+        onClose={dismissUpdatePrompt}
       />
     </div>
   );

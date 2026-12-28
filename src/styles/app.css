@@ -5915,3 +5915,155 @@ svg {
   font-size: 11.5px;
   line-height: 1.45;
 }
+
+/* =========================================================
+   In-App Updater (Matched to Noir Editor Monochrome UI)
+   ========================================================= */
+
+.noir-dialog {
+  margin: auto;
+  width: min(480px, 92vw);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--sidebar);
+  color: var(--text);
+}
+
+.noir-dialog::backdrop {
+  background: var(--dialog-backdrop);
+}
+
+.noir-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.noir-dialog-header h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.noir-dialog button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.settings-update-desc {
+  margin: 0 0 8px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--secondary);
+}
+
+.settings-update-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.settings-update-status {
+  margin: 8px 0 0;
+  color: var(--secondary);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.settings-update-feedback {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.settings-update-available {
+  display: grid;
+  gap: 8px;
+}
+
+.settings-update-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-update-progress {
+  margin-top: 8px;
+  height: 4px;
+  width: 100%;
+  border-radius: 2px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.settings-update-progress-bar {
+  height: 100%;
+  background: var(--text);
+  transition: width 120ms linear;
+}
+
+.update-dialog {
+  width: min(380px, 92vw);
+}
+
+.update-dialog-message {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.update-dialog-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--secondary);
+}
+
+.update-dialog-error {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.update-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.update-dialog-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.statusbar .status-update {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--secondary);
+}
+
+.statusbar .status-update:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+

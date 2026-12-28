@@ -506,6 +506,30 @@ export interface Translations {
   extInstallSuccess: string;
   extUninstallSuccess: string;
   extConfirmUninstall: string;
+  // In-app updater (matched to Noir Editor)
+  updatesTitle: string;
+  updatesCurrentVersion: string;
+  updatesCheck: string;
+  updatesChecking: string;
+  updatesAvailable: string;
+  updatesUpToDate: string;
+  updatesDownloadAndRestart: string;
+  updatesDownloading: string;
+  updatesDownloadingUnknown: string;
+  updatesInstalling: string;
+  updatesDownloadLatest: string;
+  updatesLinuxDebNote: string;
+  updatesBadge: string;
+  updatesBadgeTitle: string;
+  updatesPromptTitle: string;
+  updatesPromptUpdateNow: string;
+  updatesPromptOpenDownloadPage: string;
+  updatesPromptLater: string;
+  updatesErrorNotPublished: string;
+  updatesErrorNetwork: string;
+  updatesErrorSignature: string;
+  updatesErrorGeneric: string;
+  updatesErrorUnknown: string;
 }
 
 const ja: Translations = {
@@ -1003,6 +1027,29 @@ const ja: Translations = {
   extInstallSuccess: '拡張機能「{name}」({id}) をインストールしました。',
   extUninstallSuccess: '拡張機能「{id}」をアンインストールしました。',
   extConfirmUninstall: '拡張機能「{name}」({id}) をアンインストールしますか？',
+  updatesTitle: 'アップデート',
+  updatesCurrentVersion: '現在のバージョン: v{version}',
+  updatesCheck: 'アップデートを確認',
+  updatesChecking: '確認中…',
+  updatesAvailable: '新しいバージョン v{version} が利用可能です。',
+  updatesUpToDate: '最新バージョンです。',
+  updatesDownloadAndRestart: 'ダウンロードして再起動',
+  updatesDownloading: 'ダウンロード中… ({progress}%)',
+  updatesDownloadingUnknown: 'ダウンロード中…',
+  updatesInstalling: 'インストールして再起動中…',
+  updatesDownloadLatest: '最新版をダウンロード',
+  updatesLinuxDebNote: 'この環境（.deb パッケージ等）はアプリ内自動更新に対応していないため、GitHub Releases から最新版をダウンロードしてください。',
+  updatesBadge: 'v{version} が利用可能',
+  updatesBadgeTitle: '新しいバージョン v{version} が利用可能です（クリックして設定を開く）',
+  updatesPromptTitle: 'アップデートが利用可能です',
+  updatesPromptUpdateNow: '今すぐ更新',
+  updatesPromptOpenDownloadPage: 'ダウンロードページを開く',
+  updatesPromptLater: 'あとで',
+  updatesErrorNotPublished: '公開済みのアップデート情報（latest.json）が見つかりませんでした。',
+  updatesErrorNetwork: 'ネットワークエラーが発生しました。接続を確認して再試行してください。',
+  updatesErrorSignature: 'アップデートの署名検証に失敗しました。',
+  updatesErrorGeneric: 'アップデートに失敗しました: {message}',
+  updatesErrorUnknown: '不明なエラーによりアップデートに失敗しました。',
 };
 
 const en: Translations = {
@@ -1500,6 +1547,29 @@ const en: Translations = {
   extInstallSuccess: 'Installed extension "{name}" ({id}).',
   extUninstallSuccess: 'Uninstalled extension "{id}".',
   extConfirmUninstall: 'Uninstall extension "{name}" ({id})?',
+  updatesTitle: 'Updates',
+  updatesCurrentVersion: 'Current version: v{version}',
+  updatesCheck: 'Check for Updates',
+  updatesChecking: 'Checking…',
+  updatesAvailable: 'Version v{version} is available.',
+  updatesUpToDate: 'You are on the latest version.',
+  updatesDownloadAndRestart: 'Download and Restart',
+  updatesDownloading: 'Downloading… ({progress}%)',
+  updatesDownloadingUnknown: 'Downloading…',
+  updatesInstalling: 'Installing & restarting…',
+  updatesDownloadLatest: 'Download Latest Version',
+  updatesLinuxDebNote: 'In-app auto-update is not available in this environment (such as .deb packages). Download the latest release from GitHub Releases.',
+  updatesBadge: 'v{version} available',
+  updatesBadgeTitle: 'Version v{version} is available (click to open Settings)',
+  updatesPromptTitle: 'Update Available',
+  updatesPromptUpdateNow: 'Update Now',
+  updatesPromptOpenDownloadPage: 'Open Download Page',
+  updatesPromptLater: 'Later',
+  updatesErrorNotPublished: 'No published update manifest (latest.json) was found yet.',
+  updatesErrorNetwork: 'Network error. Check your internet connection and try again.',
+  updatesErrorSignature: 'Update signature verification failed.',
+  updatesErrorGeneric: 'Update failed: {message}',
+  updatesErrorUnknown: 'Update failed due to an unknown error.',
 };
 
 export const translations: Record<Locale, Translations> = { ja, en };

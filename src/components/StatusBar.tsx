@@ -1,8 +1,9 @@
 import type { Translations } from '../i18n';
-import type { ExtensionInfo, JdkInfo, RunStatus } from '../types';
+import type { ExtensionInfo, JdkInfo, RunStatus, UpdaterState } from '../types';
 import {
   AlertCircleIcon,
   AlertTriangleIcon,
+  ArrowUpCircleIcon,
   FolderIcon,
 } from './Icons';
 
@@ -18,6 +19,8 @@ interface StatusBarProps {
   onToggleProblems: () => void;
   onOpenRunManager: () => void;
   runStatus: RunStatus;
+  updater: UpdaterState;
+  onOpenUpdates: () => void;
 }
 
 export function StatusBar({
@@ -32,6 +35,8 @@ export function StatusBar({
   onToggleProblems,
   onOpenRunManager,
   runStatus,
+  updater,
+  onOpenUpdates,
 }: StatusBarProps) {
   const projectLabel = projectDir
     ? projectDir.split(/[\\/]/).filter(Boolean).pop() || projectDir
@@ -62,6 +67,12 @@ export function StatusBar({
           ? t.statusError
           : null;
 
+  const hasUpdate =
+    (updater.status === 'available' ||
+      updater.status === 'downloading' ||
+      updater.status === 'installing') &&
+    Boolean(updater.availableVersion);
+
   return (
     <footer className="statusbar">
       <div className="status-left">
@@ -81,6 +92,28 @@ export function StatusBar({
           <span className={jdkDotClass} />
           <span>{jdkLabel}</span>
         </button>
+        {hasUpdate && (
+          <>
+            <span className="status-sep" aria-hidden="true">|</span>
+            <button
+              type="button"
+              className="status-btn status-update"
+              title={t.updatesBadgeTitle.replace(
+                '{version}',
+                updater.availableVersion ?? '',
+              )}
+              onClick={onOpenUpdates}
+            >
+              <ArrowUpCircleIcon size={12} />
+              <span>
+                {t.updatesBadge.replace(
+                  '{version}',
+                  updater.availableVersion ?? '',
+                )}
+              </span>
+            </button>
+          </>
+        )}
       </div>
 
       <div className="status-right">

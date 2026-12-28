@@ -11,12 +11,15 @@ mod projectiles;
 mod recipes;
 mod screen_codegen;
 mod screens;
+mod updater;
 mod watcher;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(gradle::GradleState::default())
         .manage(watcher::WatcherState::default())
         .manage(github::GitHubAuthState::default())
@@ -80,6 +83,7 @@ pub fn run() {
             github::github_list_repos,
             github::github_clone_repo,
             github::github_create_repo,
+            updater::is_auto_update_supported,
         ])
         .run(tauri::generate_context!())
         .expect("error while running NoirCraft");
