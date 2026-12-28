@@ -453,3 +453,12 @@ export function githubCreateRepo(params: {
   });
 }
 
+export async function isAutoUpdateSupported(): Promise<boolean> {
+  try {
+    return await invoke<boolean>('is_auto_update_supported');
+  } catch {
+    return false;
+  }
+}
+
+

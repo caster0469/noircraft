@@ -56,6 +56,7 @@ fn main() {
             "github_list_repos",
             "github_clone_repo",
             "github_create_repo",
+            "is_auto_update_supported",
         ])),
     )
     .expect("failed to run tauri-build");
