@@ -32,10 +32,10 @@
       "icons/128x128.png",
       "icons/icon.png"
     ],
-    "resources": [
-      "../extensions/**/*",
-      "../registry/**/*"
-    ]
+    "resources": {
+      "../extensions/": "extensions/",
+      "../registry/registry.json": "registry/registry.json"
+    }
   },
   "plugins": {
     "updater": {
