@@ -203,11 +203,21 @@ fn validate_extension_id(id: &str) -> Result<(), String> {
     if !bytes[0].is_ascii_alphanumeric() {
         return Err("拡張機能 ID は半角英数字で始まる必要があります".to_string());
     }
+    if id.ends_with('.') || id.contains("..") {
+        return Err(
+            "拡張機能 ID の末尾にドット (.) や連続するドット (..) は使用できません".to_string(),
+        );
+    }
     if !bytes
         .iter()
-        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'-' || *b == b'_')
+        .all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'-' || *b == b'_' || *b == b'.'
+        })
     {
-        return Err("拡張機能 ID には半角英小文字・数字・ハイフン・アンダースコアのみ使用できます".to_string());
+        return Err(
+            "拡張機能 ID には半角英小文字・数字・ハイフン・アンダースコア・ドットのみ使用できます"
+                .to_string(),
+        );
     }
     Ok(())
 }
